@@ -21,9 +21,7 @@
             margin: 0;
 
             width: 100vw;
-            height: 100vh;
-
-            overflow: hidden;
+            min-height: 100vh;
 
             font-family: Arial, sans-serif;
 
@@ -42,7 +40,7 @@
 
         .container {
             width: 100%;
-            height: 100%;
+            min-height: 100vh;
 
             display: flex;
 
@@ -52,7 +50,7 @@
 
             justify-content: center;
 
-            padding-bottom: 80px;
+            padding: 48px 24px 80px;
         }
 
 
@@ -164,26 +162,235 @@
 
 
         .shortcuts {
+            width: min(900px, 100%);
             display: flex;
-
-            gap: 12px;
-
-            margin-top: 25px;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 28px;
         }
 
-
         .shortcut {
-            padding: 10px 15px;
+            position: relative;
+            width: 92px;
+            min-height: 94px;
+            padding: 9px 6px 7px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            color: #cbd1e5;
+            text-decoration: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: background .18s, border-color .18s, transform .18s;
+        }
 
-            border-radius: 10px;
+        .shortcut:hover,
+        .shortcut:focus-within {
+            background: rgba(31, 37, 58, .62);
+            border-color: #292f47;
+        }
 
-            background: #101423;
+        .shortcut-link {
+            width: 100%;
+            min-width: 0;
+            color: inherit;
+            text-decoration: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
 
-            border: 1px solid #20263c;
+        .shortcut-icon {
+            width: 38px;
+            height: 38px;
+            flex: 0 0 38px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 700;
+            box-shadow: 0 3px 10px #0003;
+        }
 
-            color: #7e859b;
+        .shortcut-icon img {
+            width: 20px;
+            height: 20px;
+            object-fit: contain;
+        }
 
+        .shortcut-name {
+            width: 100%;
+            overflow: hidden;
+            color: #cbd1e5;
+            font-size: 11px;
+            text-align: center;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .shortcut-actions {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            display: flex;
+            gap: 3px;
+            opacity: 0;
+            transition: opacity .18s;
+        }
+
+        .shortcut:hover .shortcut-actions,
+        .shortcut:focus-within .shortcut-actions {
+            opacity: 1;
+        }
+
+        .shortcut-action {
+            width: 27px;
+            height: 27px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: #101525;
+            color: #cbd1e5;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .shortcut-action:hover,
+        .shortcut-action:focus-visible {
+            background: #303956;
+            outline: 2px solid var(--sb-accent, #8176ff);
+        }
+
+        .shortcut-add {
+            border: 1px solid transparent;
+            background: transparent;
+            color: #aeb6d0;
+            cursor: pointer;
+            font: inherit;
+        }
+
+        .shortcut-add:hover,
+        .shortcut-add:focus-visible {
+            border-color: #292f47;
+            background: rgba(31, 37, 58, .62);
+            color: #fff;
+            outline: none;
+        }
+
+        .shortcut-add .shortcut-icon {
+            border: 1px solid #373e58;
+            background: #171c30a6;
+            color: #b7bfd9;
+            font-size: 22px;
+            font-weight: 400;
+        }
+
+        .shortcut-status {
+            min-height: 18px;
+            margin-top: 10px;
+            color: #ffb6b6;
             font-size: 12px;
+            text-align: center;
+        }
+
+        .shortcut-dialog {
+            width: min(420px, calc(100vw - 32px));
+            padding: 24px;
+            border: 1px solid #303956;
+            border-radius: 18px;
+            background: #101525;
+            color: #f3f5ff;
+            box-shadow: 0 20px 70px #000a;
+        }
+
+        .shortcut-dialog::backdrop {
+            background: #03040bd9;
+            backdrop-filter: blur(4px);
+        }
+
+        .shortcut-dialog h2 {
+            margin: 0 0 7px;
+            font-size: 20px;
+        }
+
+        .shortcut-dialog p {
+            margin: 0 0 20px;
+            color: #929ab5;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .shortcut-field {
+            display: grid;
+            gap: 7px;
+            margin-top: 14px;
+            color: #c9cfe3;
+            font-size: 13px;
+        }
+
+        .shortcut-field input {
+            width: 100%;
+            height: 42px;
+            padding: 0 12px;
+            border: 1px solid #303956;
+            border-radius: 9px;
+            outline: none;
+            background: #090d19;
+            color: #fff;
+            font: inherit;
+        }
+
+        .shortcut-field input:focus {
+            border-color: var(--sb-accent, #8176ff);
+            box-shadow: 0 0 0 3px #8176ff2b;
+        }
+
+        .shortcut-form-error {
+            min-height: 18px;
+            margin-top: 10px;
+            color: #ffaaaa;
+            font-size: 12px;
+        }
+
+        .shortcut-dialog-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+            margin-top: 18px;
+        }
+
+        .shortcut-dialog-actions button {
+            min-height: 38px;
+            padding: 0 15px;
+            border: 1px solid #39415f;
+            border-radius: 9px;
+            background: #171d30;
+            color: #e8ebf7;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .shortcut-dialog-actions button[type="submit"] {
+            border-color: transparent;
+            background: var(--sb-accent, #695cff);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .shortcut-dialog-actions .shortcut-remove {
+            margin-right: auto;
+            border-color: #673d4b;
+            background: #351d29;
+            color: #ffb9c9;
+        }
+
+        .shortcut-dialog-actions button:hover {
+            filter: brightness(1.15);
         }
 
 
@@ -195,6 +402,35 @@
             color: #4e556b;
 
             font-size: 11px;
+
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                justify-content: flex-start;
+                padding: 42px 18px 72px;
+            }
+
+            .logo {
+                width: 72px;
+                height: 72px;
+            }
+
+            h1 {
+                font-size: 32px;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+
+            .shortcuts {
+                gap: 4px;
+            }
+
+            .shortcut-actions {
+                opacity: 1;
+            }
         }
 
     </style>
@@ -232,22 +468,34 @@
         </div>
 
 
-        <div class="shortcuts">
+        <section id="shortcuts" class="shortcuts" aria-label="Atalhos">
+            <button id="add-shortcut" class="shortcut shortcut-add" type="button">
+                <span class="shortcut-icon" aria-hidden="true">+</span>
+                <span class="shortcut-name">Criar atalho</span>
+            </button>
+        </section>
+        <div id="shortcut-status" class="shortcut-status" role="status" aria-live="polite"></div>
 
-            <div class="shortcut">
-                Ctrl + L — Barra de endereço
-            </div>
-
-            <div class="shortcut">
-                Ctrl + T — Nova aba
-            </div>
-
-            <div class="shortcut">
-                Ctrl + H — Histórico
-            </div>
-
-        </div>
-
+        <dialog id="shortcut-dialog" class="shortcut-dialog" aria-labelledby="shortcut-dialog-title">
+            <form id="shortcut-form">
+                <h2 id="shortcut-dialog-title">Criar atalho</h2>
+                <p>Adicione um site para acessar rapidamente nesta nova guia.</p>
+                <label class="shortcut-field">
+                    Nome
+                    <input id="shortcut-name" type="text" maxlength="40" autocomplete="off" required>
+                </label>
+                <label class="shortcut-field">
+                    Endereço
+                    <input id="shortcut-url" type="text" maxlength="2048" placeholder="exemplo.com" autocomplete="url" required>
+                </label>
+                <div id="shortcut-form-error" class="shortcut-form-error" role="alert"></div>
+                <div class="shortcut-dialog-actions">
+                    <button id="remove-shortcut" class="shortcut-remove" type="button" hidden>Remover</button>
+                    <button id="cancel-shortcut" type="button">Cancelar</button>
+                    <button type="submit">Salvar</button>
+                </div>
+            </form>
+        </dialog>
 
         <div class="footer">
             SaturniumBrowser • Seu navegador, seu espaço.
@@ -259,6 +507,199 @@
     <script>
 
         const search = document.getElementById("search");
+        const shortcuts = document.getElementById("shortcuts");
+        const addShortcutButton = document.getElementById("add-shortcut");
+        const shortcutStatus = document.getElementById("shortcut-status");
+        const shortcutDialog = document.getElementById("shortcut-dialog");
+        const shortcutForm = document.getElementById("shortcut-form");
+        const shortcutName = document.getElementById("shortcut-name");
+        const shortcutUrl = document.getElementById("shortcut-url");
+        const shortcutFormError = document.getElementById("shortcut-form-error");
+        const SHORTCUTS_KEY = "saturnium.newtab.shortcuts";
+        const MAX_SHORTCUTS = 12;
+        let shortcutItems = [];
+        let editingIndex = -1;
+
+        function normalizeShortcutUrl(value) {
+            const input = value.trim();
+            if (!input) return null;
+            const withProtocol = /^[a-z][a-z\d+.-]*:/i.test(input) ? input : "https://" + input;
+            try {
+                const url = new URL(withProtocol);
+                if (!["http:", "https:"].includes(url.protocol) || !url.hostname || url.username || url.password) {
+                    return null;
+                }
+                return url.href;
+            } catch {
+                return null;
+            }
+        }
+
+        function readShortcuts() {
+            const stored = localStorage.getItem(SHORTCUTS_KEY);
+            if (!stored) return [];
+            const parsed = JSON.parse(stored);
+            if (!Array.isArray(parsed)) throw new Error("Os atalhos salvos estão em um formato inválido.");
+            return parsed.slice(0, MAX_SHORTCUTS).filter(item =>
+                item &&
+                typeof item.name === "string" &&
+                item.name.trim() &&
+                typeof item.url === "string" &&
+                normalizeShortcutUrl(item.url)
+            ).map(item => ({
+                name: item.name.trim().slice(0, 40),
+                url: normalizeShortcutUrl(item.url)
+            }));
+        }
+
+        function saveShortcuts(nextItems) {
+            try {
+                localStorage.setItem(SHORTCUTS_KEY, JSON.stringify(nextItems));
+                shortcutItems = nextItems;
+                shortcutStatus.textContent = "";
+                renderShortcuts();
+                return true;
+            } catch (error) {
+                shortcutStatus.textContent = "Não foi possível salvar os atalhos neste perfil.";
+                console.error("[Nova guia] Falha ao salvar atalhos:", error);
+                return false;
+            }
+        }
+
+        function iconColor(name) {
+            let hash = 0;
+            for (const character of name) hash = (hash * 31 + character.charCodeAt(0)) | 0;
+            return `hsl(${Math.abs(hash) % 360} 58% 42%)`;
+        }
+
+        function renderShortcuts() {
+            shortcuts.replaceChildren();
+
+            shortcutItems.forEach((item, index) => {
+                const card = document.createElement("article");
+                card.className = "shortcut";
+
+                const link = document.createElement("a");
+                link.className = "shortcut-link";
+                link.href = item.url;
+                link.title = `${item.name} — ${item.url}`;
+
+                const icon = document.createElement("span");
+                icon.className = "shortcut-icon";
+                icon.style.background = iconColor(item.name);
+                icon.setAttribute("aria-hidden", "true");
+
+                const initial = document.createElement("span");
+                initial.textContent = item.name.trim().charAt(0).toUpperCase();
+
+                const favicon = document.createElement("img");
+                favicon.alt = "";
+                favicon.hidden = true;
+                favicon.referrerPolicy = "no-referrer";
+                favicon.addEventListener("load", () => {
+                    initial.hidden = true;
+                    favicon.hidden = false;
+                });
+                const faviconPaths = ["/favicon.ico", "/favicon.png", "/favicon.svg", "/apple-touch-icon.png"];
+                let faviconPathIndex = 0;
+                favicon.addEventListener("error", () => {
+                    faviconPathIndex += 1;
+                    if (faviconPathIndex < faviconPaths.length) {
+                        favicon.src = new URL(faviconPaths[faviconPathIndex], item.url).href;
+                    } else {
+                        favicon.remove();
+                    }
+                });
+                favicon.src = new URL(faviconPaths[faviconPathIndex], item.url).href;
+                icon.append(favicon, initial);
+
+                const name = document.createElement("span");
+                name.className = "shortcut-name";
+                name.textContent = item.name;
+
+                link.append(icon, name);
+
+                const actions = document.createElement("div");
+                actions.className = "shortcut-actions";
+
+                const editButton = document.createElement("button");
+                editButton.className = "shortcut-action";
+                editButton.type = "button";
+                editButton.textContent = "⋮";
+                editButton.title = `Editar ou remover ${item.name}`;
+                editButton.setAttribute("aria-label", `Editar ou remover ${item.name}`);
+                editButton.addEventListener("click", () => openShortcutDialog(index));
+
+                actions.append(editButton);
+                card.append(link, actions);
+                shortcuts.append(card);
+            });
+
+            addShortcutButton.hidden = shortcutItems.length >= MAX_SHORTCUTS;
+            shortcuts.append(addShortcutButton);
+        }
+
+        function openShortcutDialog(index = -1) {
+            editingIndex = index;
+            shortcutFormError.textContent = "";
+            document.getElementById("shortcut-dialog-title").textContent =
+                index === -1 ? "Criar atalho" : "Editar atalho";
+            shortcutName.value = index === -1 ? "" : shortcutItems[index].name;
+            shortcutUrl.value = index === -1 ? "" : shortcutItems[index].url;
+            document.getElementById("remove-shortcut").hidden = index === -1;
+            shortcutDialog.showModal();
+            shortcutName.focus();
+        }
+
+        addShortcutButton.addEventListener("click", () => openShortcutDialog());
+
+        document.getElementById("cancel-shortcut").addEventListener("click", () => {
+            shortcutDialog.close();
+        });
+
+        document.getElementById("remove-shortcut").addEventListener("click", () => {
+            const item = shortcutItems[editingIndex];
+            if (!item || !window.confirm(`Remover o atalho "${item.name}"?`)) return;
+            const nextItems = shortcutItems.filter((_, index) => index !== editingIndex);
+            if (saveShortcuts(nextItems)) shortcutDialog.close();
+        });
+
+        shortcutDialog.addEventListener("click", event => {
+            if (event.target === shortcutDialog) shortcutDialog.close();
+        });
+
+        shortcutForm.addEventListener("submit", event => {
+            event.preventDefault();
+            const name = shortcutName.value.trim();
+            const url = normalizeShortcutUrl(shortcutUrl.value);
+
+            if (!name) {
+                shortcutFormError.textContent = "Digite um nome para o atalho.";
+                shortcutName.focus();
+                return;
+            }
+            if (!url) {
+                shortcutFormError.textContent = "Digite um endereço HTTP ou HTTPS válido.";
+                shortcutUrl.focus();
+                return;
+            }
+
+            const nextItems = [...shortcutItems];
+            const entry = { name: name.slice(0, 40), url };
+            if (editingIndex === -1) nextItems.push(entry);
+            else nextItems[editingIndex] = entry;
+
+            if (saveShortcuts(nextItems)) shortcutDialog.close();
+        });
+
+        try {
+            shortcutItems = readShortcuts();
+            renderShortcuts();
+        } catch (error) {
+            shortcutStatus.textContent = "Não foi possível carregar os atalhos salvos.";
+            console.error("[Nova guia] Falha ao carregar atalhos:", error);
+            renderShortcuts();
+        }
 
 
         search.addEventListener("keydown", (event) => {
