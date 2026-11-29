@@ -60,6 +60,12 @@ contextBridge.exposeInMainWorld(
                 "window-close"
             ),
 
+        onFullscreenChanged: (callback) =>
+            ipcRenderer.on(
+                "window-fullscreen-changed",
+                (event, isFullscreen) => callback(isFullscreen)
+            ),
+
 
         // ==========================================
         // BARRA DE ENDEREÇO

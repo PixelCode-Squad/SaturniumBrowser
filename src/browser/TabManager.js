@@ -326,6 +326,12 @@ class TabManager {
                     return;
                 }
 
+                if (input.key === "F11") {
+                    event.preventDefault();
+                    this.window.setFullScreen(!this.window.isFullScreen());
+                    return;
+                }
+
                 // =================================
                 // CTRL + L — FOCAR BARRA DE ENDEREÇO
                 // =================================
@@ -2477,7 +2483,8 @@ class TabManager {
             this.window.getContentBounds();
 
 
-        const top = 176 + this.findBarHeight;
+        const chromeHeight = this.window.isFullScreen() ? 0 : 176;
+        const top = chromeHeight + this.findBarHeight;
 
         const bottom =
             this.downloadsBarHeight || 0;

@@ -36,6 +36,13 @@ body {
     flex-direction: column;
 }
 
+body.fullscreen .topbar,
+body.fullscreen .tabs-bar,
+body.fullscreen .toolbar,
+body.fullscreen .bookmarks-bar {
+    display: none;
+}
+
 .brand {
     display: flex;
     align-items: center;

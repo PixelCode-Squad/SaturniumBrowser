@@ -64,6 +64,10 @@ const downloadsBarCloseButton =
 const downloadsBarOpenAllButton =
     document.getElementById("downloads-bar-open-all");
 
+window.browserAPI.onFullscreenChanged(isFullscreen => {
+    document.body.classList.toggle("fullscreen", isFullscreen);
+});
+
 //
 // =====================================
 // MENU (TRÊS PONTINHOS)

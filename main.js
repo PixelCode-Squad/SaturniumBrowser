@@ -151,6 +151,16 @@ function createWindow() {
         }
     );
 
+    win.on("enter-full-screen", () => {
+        if (browserManager) browserManager.updateBounds();
+        if (!win.isDestroyed()) win.webContents.send("window-fullscreen-changed", true);
+    });
+
+    win.on("leave-full-screen", () => {
+        if (browserManager) browserManager.updateBounds();
+        if (!win.isDestroyed()) win.webContents.send("window-fullscreen-changed", false);
+    });
+
 
     // ======================================
     // ATALHOS
@@ -179,6 +189,14 @@ function handleKeyboardInput(
 
         return;
 
+    }
+
+    if (input.key === "F11") {
+        event.preventDefault();
+        if (win && !win.isDestroyed()) {
+            win.setFullScreen(!win.isFullScreen());
+        }
+        return;
     }
 
 
