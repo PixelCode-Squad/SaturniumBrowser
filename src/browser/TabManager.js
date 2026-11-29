@@ -168,6 +168,7 @@ class TabManager {
         this.tabs = [];
 
         this.activeTabId = null;
+        this.devToolsKeyboardListeners = new WeakSet();
 
         this.nextTabId = 1;
 
@@ -314,6 +315,22 @@ class TabManager {
         const webContents =
             tab.view.webContents;
 
+        webContents.on("devtools-opened", () => {
+            const devToolsContents = webContents.devToolsWebContents;
+            if (!devToolsContents || this.devToolsKeyboardListeners.has(devToolsContents)) return;
+            this.devToolsKeyboardListeners.add(devToolsContents);
+            devToolsContents.on("before-input-event", (event, input) => {
+                if (
+                    input.type === "keyDown" &&
+                    (input.key === "F12" ||
+                        (input.control && input.shift && input.key.toLowerCase() === "i"))
+                ) {
+                    event.preventDefault();
+                    webContents.closeDevTools();
+                }
+            });
+        });
+
         // =================================
         // ATALHOS DO NAVEGADOR
         // =================================
@@ -329,6 +346,15 @@ class TabManager {
                 if (input.key === "F11") {
                     event.preventDefault();
                     this.window.setFullScreen(!this.window.isFullScreen());
+                    return;
+                }
+
+                if (
+                    input.key === "F12" ||
+                    (input.control && input.shift && input.key.toLowerCase() === "i")
+                ) {
+                    event.preventDefault();
+                    this.toggleDevTools(tab);
                     return;
                 }
 
@@ -1450,6 +1476,19 @@ class TabManager {
                 this.activeTabId
         );
 
+    }
+
+    toggleDevTools(tab = this.getActiveTab()) {
+        if (!tab || !tab.view || tab.view.webContents.isDestroyed()) {
+            return;
+        }
+
+        const webContents = tab.view.webContents;
+        if (webContents.isDevToolsOpened()) {
+            webContents.closeDevTools();
+        } else {
+            webContents.openDevTools({ mode: "right" });
+        }
     }
 
 

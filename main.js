@@ -57,6 +57,7 @@ function createWindow() {
         minHeight: 600,
 
         frame: false,
+        show: false,
 
         icon: path.join(
             __dirname,
@@ -85,6 +86,11 @@ function createWindow() {
     // ======================================
 
     win.setMenu(null);
+
+    win.once("ready-to-show", () => {
+        win.maximize();
+        win.show();
+    });
 
 
     // ======================================
@@ -204,6 +210,15 @@ function handleKeyboardInput(
 
         return;
 
+    }
+
+    if (
+        input.key === "F12" ||
+        (input.control && input.shift && input.key.toLowerCase() === "i")
+    ) {
+        event.preventDefault();
+        browserManager.toggleDevTools();
+        return;
     }
 
     if (

@@ -296,6 +296,10 @@ class BrowserManager {
 
     }
 
+    toggleDevTools() {
+        this.tabManager.toggleDevTools();
+    }
+
 
     // =====================================
     // NAVEGAÇÃO
