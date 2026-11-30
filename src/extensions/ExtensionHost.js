@@ -322,6 +322,76 @@ class ExtensionHost {
         return `data:image/${mime};base64,${fs.readFileSync(file).toString("base64")}`;
     }
 
+    async pickFolder() {
+        const win = this.getWindow();
+        const result = await dialog.showOpenDialog(win, {
+            title: "Abrir pasta no Saturnium Code",
+            properties: ["openDirectory"]
+        });
+        if (result.canceled || !result.filePaths[0]) return null;
+        return result.filePaths[0];
+    }
+
+    async readDirectory(directory) {
+        if (typeof directory !== "string" || !directory) throw new Error("Pasta inválida.");
+        const entries = await fs.promises.readdir(directory, { withFileTypes: true });
+        return entries
+            .filter(entry => ![".git", "node_modules", "dist", "out", ".vscode"].includes(entry.name))
+            .sort((a, b) => Number(b.isDirectory()) - Number(a.isDirectory()) || a.name.localeCompare(b.name))
+            .map(entry => ({
+                name: entry.name,
+                path: path.join(directory, entry.name),
+                type: entry.isDirectory() ? "directory" : "file"
+            }));
+    }
+
+    async readFile(file) {
+        if (typeof file !== "string" || !file) throw new Error("Arquivo inválido.");
+        const stat = await fs.promises.stat(file);
+        if (!stat.isFile()) throw new Error("O caminho não é um arquivo.");
+        if (stat.size > 5 * 1024 * 1024) throw new Error("Arquivo maior que 5 MB não pode ser aberto.");
+        return fs.promises.readFile(file, "utf8");
+    }
+
+    async writeFile(file, content) {
+        if (typeof file !== "string" || !file) throw new Error("Arquivo inválido.");
+        if (typeof content !== "string" || content.length > 5 * 1024 * 1024) {
+            throw new Error("Conteúdo inválido ou maior que 5 MB.");
+        }
+        await fs.promises.writeFile(file, content, "utf8");
+        return true;
+    }
+
+    async createDirectory(directory) {
+        if (typeof directory !== "string" || !directory) throw new Error("Pasta inválida.");
+        await fs.promises.mkdir(directory, { recursive: false });
+        return true;
+    }
+
+    async createFile(file) {
+        if (typeof file !== "string" || !file) throw new Error("Arquivo inválido.");
+        await fs.promises.writeFile(file, "", { encoding: "utf8", flag: "wx" });
+        return true;
+    }
+
+    async renamePath(source, destination) {
+        if (typeof source !== "string" || typeof destination !== "string") throw new Error("Caminho inválido.");
+        await fs.promises.rename(source, destination);
+        return true;
+    }
+
+    async movePath(source, destination) {
+        if (typeof source !== "string" || typeof destination !== "string") throw new Error("Caminho inválido.");
+        await fs.promises.rename(source, destination);
+        return true;
+    }
+
+    async removePath(target) {
+        if (typeof target !== "string" || !target) throw new Error("Caminho inválido.");
+        await fs.promises.rm(target, { recursive: true, force: false });
+        return true;
+    }
+
     // ---------- internos ----------
 
     entry(id) {

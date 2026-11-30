@@ -1,14 +1,14 @@
 # Política de Privacidade — SaturniumBrowser
 
-**Última atualização:** 7 de novembro de 2026  
-**Versão do aplicativo revisada:** 1.2.5
+**Última atualização:** 30 de novembro de 2026  
+**Versão do aplicativo revisada:** 1.3.6
 
 Esta política descreve o tratamento de informações identificado no código-fonte do SaturniumBrowser. O navegador é um projeto open source desenvolvido por Jefferson Passarelli Santos (`@Jeffin-PVP`). Esta política deve ser revisada sempre que funcionalidades, provedores ou integrações de rede forem alterados.
 
 ## 1. Resumo
 
 - O histórico, os registros de downloads, as configurações e os dados das extensões são armazenados localmente no computador.
-- O SaturniumBrowser não implementa, no código-fonte revisado da versão 1.2.5, um serviço próprio de conta, sincronização em nuvem, publicidade comportamental ou analytics centralizado.
+- O SaturniumBrowser não implementa, no código-fonte revisado da versão 1.3.6, um serviço próprio de conta, sincronização em nuvem, publicidade comportamental ou analytics centralizado.
 - Algumas funções se conectam a serviços de terceiros. Essas conexões podem transmitir dados técnicos da conexão e os dados necessários para a função solicitada.
 - O conteúdo enviado ao provedor de IA escolhido pelo usuário é transmitido a esse provedor. Provedores locais podem processar as solicitações no próprio computador.
 
@@ -77,6 +77,8 @@ As extensões oficiais possuem permissões declaradas em seus manifests. A exten
 O sistema de Desempenho funciona inteiramente no computador: mede o uso de memória e CPU dos processos do próprio navegador, não envia nenhum dado a serviços externos e guarda apenas suas preferências (limites e opções) em `performance.json`. Títulos e endereços das abas aparecem na página de desempenho somente para você e não são gravados. Uma aba suspensa mantém título, ícone e histórico de navegação em memória até ser reativada ou fechada.
 
 A extensão AdBlock funciona inteiramente no computador: ela não faz requisições de rede próprias e não envia dados a nenhum serviço. As listas de domínios ficam dentro do aplicativo. Os sites liberados, os domínios personalizados e o contador total de bloqueios ficam no armazenamento local da extensão. Os domínios mais bloqueados da sessão são mantidos apenas em memória.
+
+A extensão Saturnium Code solicita acesso ao sistema de arquivos somente quando o usuário abre uma pasta. Os caminhos e arquivos são manipulados no computador local para leitura, edição, criação, renomeação, movimentação e exclusão. O navegador salva apenas a última pasta aberta e a lista de abas usadas pela extensão no armazenamento local. Os arquivos nunca são enviados por esta extensão a um serviço externo. A exclusão é confirmada na interface e não existe integração de recuperação automática depois da exclusão.
 
 Extensões instaladas de outras fontes podem ter comportamento diferente. Instale apenas extensões em que confia e revise suas permissões e seu código.
 

@@ -1,6 +1,7 @@
 class ExtensionPermissions {
     static allowed = new Set([
         "storage",
+        "filesystem.readwrite",
         "theme.apply",
         "newtab.wallpaper",
         "sounds.play",

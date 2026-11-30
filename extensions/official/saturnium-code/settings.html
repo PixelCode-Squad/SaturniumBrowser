@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Saturnium Code</title>
+  <style>
+    :root {
+      color-scheme: dark
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: var(--sb-content-bg, #070914);
+      color: #eef2ff
+    }
+
+    button,
+    input {
+      font: inherit
+    }
+
+    .code-app {
+      height: 100vh;
+      display: grid;
+      grid-template-rows: 38px 1fr 22px
+    }
+
+    .titlebar {
+      height: 38px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 10px;
+      background: #101425;
+      border-bottom: 1px solid #262d50
+    }
+
+    .titlebar strong {
+      margin-right: auto;
+      font-size: 13px
+    }
+
+    .icon-btn,
+    .action {
+      height: 28px;
+      border: 1px solid #303960;
+      background: #171d36;
+      color: #eef2ff;
+      border-radius: 6px;
+      padding: 0 9px;
+      cursor: pointer
+    }
+
+    .icon-btn:hover,
+    .action:hover {
+      background: #232b50
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 0
+    }
+
+    .sidebar {
+      min-width: 0;
+      background: #0c1020;
+      border-right: 1px solid #262d50;
+      display: grid;
+      grid-template-rows: auto 1fr
+    }
+
+    .side-head {
+      height: 38px;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      color: #a9b3d5;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      border-bottom: 1px solid #262d50
+    }
+
+    .tree {
+      overflow: auto;
+      padding: 6px 5px 18px
+    }
+
+    .tree-row {
+      width: 100%;
+      height: 26px;
+      border: 0;
+      background: transparent;
+      color: #cfd6ef;
+      border-radius: 5px;
+      padding: 0 7px;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer
+    }
+
+    .tree-row:hover {
+      background: #171d36
+    }
+
+    .tree-row.selected {
+      background: #29315a;
+      color: #fff
+    }
+
+    .tree-row.directory {
+      font-weight: 600
+    }
+
+    .tree-children {
+      margin-left: 14px;
+      border-left: 1px solid #252d50
+    }
+
+    .editor-area {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: 36px 1fr
+    }
+
+    .tabs {
+      display: flex;
+      align-items: flex-end;
+      overflow-x: auto;
+      background: #090c18;
+      border-bottom: 1px solid #262d50
+    }
+
+    .tab {
+      height: 35px;
+      max-width: 220px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 8px 0 10px;
+      border: 0;
+      border-right: 1px solid #262d50;
+      border-top: 2px solid transparent;
+      background: #101425;
+      color: #b9c2de;
+      cursor: pointer
+    }
+
+    .tab.active {
+      border-top-color: var(--sb-accent, #7c5cff);
+      background: #171b2e;
+      color: #fff
+    }
+
+    .tab-name {
+      max-width: 165px;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    .tab-close {
+      border: 0;
+      background: transparent;
+      color: #8d96b8;
+      cursor: pointer;
+      padding: 2px
+    }
+
+    .edit-shell {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 48px 1fr
+    }
+
+    .line-numbers {
+      overflow: hidden;
+      padding: 12px 8px 40px 0;
+      background: #0b0e1b;
+      color: #59627f;
+      text-align: right;
+      font: 13px/20px Consolas, "Courier New", monospace;
+      user-select: none
+    }
+
+    #editor {
+      width: 100%;
+      height: 100%;
+      resize: none;
+      border: 0;
+      outline: none;
+      padding: 12px 16px;
+      background: #101425;
+      color: #e7ebfa;
+      font: 13px/20px Consolas, "Courier New", monospace;
+      tab-size: 4;
+      white-space: pre
+    }
+
+    .empty {
+      display: grid;
+      place-items: center;
+      color: #7f89a9;
+      text-align: center
+    }
+
+    .empty h2 {
+      margin: 0 0 8px;
+      color: #cbd3ee
+    }
+
+    .statusbar {
+      height: 22px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 10px;
+      background: #13172a;
+      border-top: 1px solid #262d50;
+      color: #929dbc;
+      font-size: 11px
+    }
+
+    .statusbar span:first-child {
+      margin-right: auto
+    }
+
+    .findbar {
+      position: absolute;
+      right: 22px;
+      top: 82px;
+      width: 360px;
+      display: none;
+      grid-template-columns: 1fr auto auto;
+      gap: 6px;
+      padding: 8px;
+      background: #171b2e;
+      border: 1px solid #303960;
+      border-radius: 8px;
+      box-shadow: 0 10px 30px #0008
+    }
+
+    .findbar.open {
+      display: grid
+    }
+
+    .findbar input {
+      min-width: 0;
+      border: 1px solid #303960;
+      border-radius: 5px;
+      background: #0b0e1b;
+      color: #fff;
+      padding: 7px
+    }
+
+    .findbar button {
+      border: 0;
+      background: #242c50;
+      color: #fff;
+      border-radius: 5px;
+      padding: 6px 8px;
+      cursor: pointer
+    }
+
+    #msg {
+      color: #ff9aa8
+    }
+
+    @media(max-width:760px) {
+      .workspace {
+        grid-template-columns: 210px 1fr
+      }
+
+      .findbar {
+        width: min(360px, calc(100vw - 240px))
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="code-app">
+    <header class="titlebar">
+      <strong>💻 Saturnium Code</strong>
+      <button id="open" class="action">Abrir pasta</button>
+      <button id="newFile" class="icon-btn" title="Novo arquivo">＋ Arquivo</button>
+      <button id="newFolder" class="icon-btn" title="Nova pasta">＋ Pasta</button>
+    </header>
+    <section class="workspace">
+      <aside class="sidebar">
+        <div class="side-head" id="workspaceName">EXPLORADOR</div>
+        <div id="tree" class="tree"></div>
+      </aside>
+      <section class="editor-area">
+        <div id="tabs" class="tabs"></div>
+        <div id="editorContent" style="min-height:0">
+          <div id="empty" class="empty">
+            <div>
+              <h2>Saturnium Code</h2><span>Abra uma pasta ou crie um arquivo para começar.</span>
+            </div>
+          </div>
+          <div id="editShell" class="edit-shell" style="display:none">
+            <div id="lineNumbers" class="line-numbers"></div>
+            <textarea id="editor" spellcheck="false" aria-label="Editor de código"></textarea>
+          </div>
+        </div>
+      </section>
+    </section>
+    <footer class="statusbar">
+      <span id="workspaceStatus">Nenhuma pasta aberta</span>
+      <span id="cursorStatus">Ln 1, Col 1</span>
+      <span id="saveStatus"></span>
+    </footer>
+  </main>
+  <div id="findbar" class="findbar">
+    <input id="findInput" placeholder="Localizar" autocomplete="off">
+    <button id="findPrev" title="Anterior">↑</button>
+    <button id="findNext" title="Próximo">↓</button>
+  </div>
+  <script>
+    const ID = "saturnium.code";
+    const call = (m, a) => window.saturniumExtensions.call(ID, m, a);
+    const $ = id => document.getElementById(id);
+    let workspace = null, treeData = [], tabs = [], active = null, saveTimer = null, lastFind = -1;
+    const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
+    function errText(e) { return (e && e.message || "Erro").replace(/^Error invoking remote method '[^']*': (Error: )?/, "") }
+    function baseName(p) { return p.replace(/[\\\\/]+$/, "").split(/[\\\\/]/).pop() }
+    function dirname(p) { const i = Math.max(p.lastIndexOf("\\\\"), p.lastIndexOf("/")); return i < 0 ? "" : p.slice(0, i) }
+    function displayName(p) { return baseName(p) }
+    function selectedNode(p) { document.querySelectorAll("[data-path]").forEach(el => el.classList.toggle("selected", el.dataset.path === p)) }
+
+    function treeMarkup(nodes) {
+      return nodes.map(n => {
+        const dir = n.type === "directory";
+        const row = `<button class="tree-row ${dir ? "directory" : ""}" data-path="${esc(n.path)}" data-type="${n.type}">${dir ? "▶ " : ""}${esc(n.name)}</button>`;
+        return dir
+          ? `<div>${row}<div class="tree-children" data-parent="${esc(n.path)}" style="display:none"></div></div>`
+          : `<div>${row}</div>`;
+      }).join("");
+    }
+
+    function renderTree() {
+      $("tree").innerHTML = treeData.length ? treeMarkup(treeData) : '<div style="padding:10px;color:#8791b5">Nenhuma pasta carregada.</div>';
+      if (active) selectedNode(active);
+    }
+
+    function updateLineNumbers() {
+      const count = $("editor").value.split("\\n").length;
+      $("lineNumbers").textContent = Array.from({ length: count }, (_, i) => i + 1).join("\\n");
+      $("lineNumbers").scrollTop = $("editor").scrollTop;
+    }
+    function updateCursor() {
+      if (!active) return;
+      const e = $("editor"), pos = e.selectionStart, before = e.value.slice(0, pos);
+      const ln = before.split("\\n").length;
+      const col = pos - (before.lastIndexOf("\\n") + 1) + 1;
+      $("cursorStatus").textContent = `Ln ${ln}, Col ${col}`;
+    }
+
+    async function openFile(file) {
+      if (!file) return;
+      const existing = tabs.find(t => t.path === file);
+      if (!existing) {
+        try {
+          const content = await call("readFile", file);
+          tabs.push({ path: file, content, dirty: false });
+        } catch (e) { showStatus(errText(e)); return }
+      }
+      active = file;
+      const tab = tabs.find(t => t.path === file);
+      $("editor").value = tab.content;
+      $("empty").style.display = "none"; $("editShell").style.display = "grid";
+      $("saveStatus").textContent = tab.dirty ? "Não salvo" : "";
+      selectedNode(file); renderTabs(); updateLineNumbers(); updateCursor();
+      $("editor").focus();
+    }
+
+    function renderTabs() {
+      $("tabs").innerHTML = tabs.map(t => `
+    <div class="tab ${t.path === active ? "active" : ""}" data-tab="${esc(t.path)}" role="button" tabindex="0">
+      <span class="tab-name">${esc(displayName(t.path))}${t.dirty ? " •" : ""}</span>
+      <button class="tab-close" data-close="${esc(t.path)}" title="Fechar aba">×</button>
+    </div>`).join("");
+    }
+
+    async function saveActive() {
+      if (!active) return;
+      const tab = tabs.find(t => t.path === active); if (!tab) return;
+      try {
+        await call("saveFile", { file: active, content: $("editor").value });
+        tab.content = $("editor").value; tab.dirty = false;
+        $("saveStatus").textContent = "Salvo";
+        renderTabs();
+      } catch (e) { showStatus(errText(e)) }
+    }
+    function showStatus(text) { $("saveStatus").textContent = text || "" }
+
+    async function refreshTree() {
+      if (!workspace) return;
+      try { treeData = await call("getTree"); renderTree() } catch (e) { showStatus(errText(e)) }
+    }
+
+    async function openDirectory() {
+      try {
+        const result = await call("openWorkspace");
+        if (!result) return;
+        workspace = result.workspace; treeData = result.tree; tabs = [];
+        active = null; $("workspaceName").textContent = baseName(workspace).toUpperCase();
+        $("workspaceStatus").textContent = workspace; $("empty").style.display = "grid"; $("editShell").style.display = "none";
+        renderTree(); renderTabs();
+      } catch (e) { showStatus(errText(e)) }
+    }
+
+    async function createFile() {
+      if (!workspace) return showStatus("Abra uma pasta primeiro.");
+      const name = prompt("Nome do novo arquivo:");
+      if (!name) return;
+      const directory = active ? dirname(active) : workspace;
+      try { const r = await call("createFile", { directory, name }); treeData = r.tree; renderTree(); await openFile(r.path) }
+      catch (e) { showStatus(errText(e)) }
+    }
+    async function createFolder() {
+      if (!workspace) return showStatus("Abra uma pasta primeiro.");
+      const name = prompt("Nome da nova pasta:");
+      if (!name) return;
+      const directory = active ? dirname(active) : workspace;
+      try { const r = await call("createDirectory", { directory, name }); treeData = r.tree; renderTree() }
+      catch (e) { showStatus(errText(e)) }
+    }
+
+    async function renameOrMove(source) {
+      if (!source) return;
+      const action = prompt("Digite 'renomear' ou 'mover'; depois informe o nome ou destino.", "renomear");
+      if (!action) return;
+      try {
+        if (action.toLowerCase().startsWith("ren")) {
+          const name = prompt("Novo nome:", baseName(source)); if (!name) return;
+          const r = await call("rename", { source, name });
+          treeData = r.tree;
+          const old = tabs.find(t => t.path === source); if (old) old.path = r.path; if (active === source) active = r.path;
+        } else {
+          const destination = prompt("Destino absoluto ou relativo à pasta aberta:");
+          if (!destination) return;
+          let target = destination;
+          if (!/^[A-Za-z]:[\\\\/]/.test(destination) && !destination.startsWith("\\\\")) {
+            target = (workspace.replace(/[\\\\/]$/, "") + "/" + destination).replace(/\\/g, "/");
+          }
+          const r = await call("move", { source, destination: target });
+          treeData = r.tree;
+          const old = tabs.find(t => t.path === source); if (old) old.path = r.path; if (active === source) active = r.path;
+        }
+        renderTree(); renderTabs(); if (active) await openFile(active);
+      } catch (e) { showStatus(errText(e)) }
+    }
+
+    async function removeItem(source) {
+      if (!source || !confirm(`Excluir "${baseName(source)}"? Esta ação não pode ser desfeita.`)) return;
+      try {
+        treeData = await call("remove", source);
+        tabs = tabs.filter(t => t.path !== source); if (active === source) active = tabs[0]?.path || null;
+        renderTree(); renderTabs(); if (active) await openFile(active); else { $("empty").style.display = "grid"; $("editShell").style.display = "none" }
+      } catch (e) { showStatus(errText(e)) }
+    }
+
+    $("open").addEventListener("click", openDirectory);
+    $("newFile").addEventListener("click", createFile);
+    $("newFolder").addEventListener("click", createFolder);
+    $("tree").addEventListener("click", async e => {
+      const row = e.target.closest("[data-path]"); if (!row) return;
+      const p = row.dataset.path;
+      if (row.dataset.type === "directory") {
+        const children = row.parentElement.querySelector("[data-parent]");
+        if (children) {
+          if (children.children.length === 0) {
+            try {
+              const entries = await call("getTree");
+              const find = (nodes, target) => { for (const n of nodes) { if (n.path === target) return n; if (n.children) { const f = find(n.children, target); if (f) return f } } };
+              const node = find(entries, p);
+              children.innerHTML = node?.children?.length ? treeMarkup(node.children) : '<div style="padding:5px 8px;color:#8791b5">Pasta vazia</div>';
+            } catch (err) { showStatus(errText(err)) }
+          }
+          const shown = children.style.display !== "none";
+          children.style.display = shown ? "none" : "block"; row.textContent = (shown ? "▶ " : "▼ ") + " " + row.textContent.replace(/^[▶▼] /, "");
+        }
+      } else openFile(p);
+    });
+    $("tree").addEventListener("contextmenu", e => {
+      const row = e.target.closest("[data-path]"); if (!row) return; e.preventEvent?.();
+      e.preventDefault();
+      const source = row.dataset.path;
+      const choice = prompt("Ação: renomear, mover ou excluir", "renomear");
+      if (choice?.toLowerCase().startsWith("ren") || choice?.toLowerCase().startsWith("mov")) renameOrMove(source);
+      if (choice?.toLowerCase().startsWith("exc")) removeItem(source);
+    });
+    $("tabs").addEventListener("click", e => {
+      const close = e.target.closest("[data-close]");
+      if (close) {
+        e.stopPropagation(); const p = close.dataset.close;
+        call("closeTab", p).catch(() => { });
+        tabs = tabs.filter(t => t.path !== p); if (active === p) active = tabs[0]?.path || null;
+        renderTabs(); if (active) openFile(active); else { $("empty").style.display = "grid"; $("editShell").style.display = "none" } return;
+      }
+      const tab = e.target.closest("[data-tab]"); if (tab) openFile(tab.dataset.tab);
+    });
+    $("editor").addEventListener("input", () => {
+      if (!active) return; const tab = tabs.find(t => t.path === active); if (!tab) return;
+      tab.dirty = tab.content !== $("editor").value; $("saveStatus").textContent = tab.dirty ? "Não salvo" : "";
+      renderTabs(); updateLineNumbers(); updateCursor();
+      clearTimeout(saveTimer); saveTimer = setTimeout(saveActive, 700);
+    });
+    $("editor").addEventListener("scroll", updateLineNumbers);
+    $("editor").addEventListener("keyup", updateCursor);
+    $("editor").addEventListener("click", updateCursor);
+    $("editor").addEventListener("keydown", e => {
+      if (e.key === "Tab") { e.preventDefault(); const s = $("editor").selectionStart, n = $("editor").selectionEnd, eTarget = $("editor"); eTarget.setRangeText("    ", s, n, "end"); eTarget.dispatchEvent(new Event("input")) }
+    });
+    document.addEventListener("keydown", e => {
+      if (e.ctrlKey && e.key.toLowerCase() === "s") { e.preventDefault(); saveActive() }
+      if (e.ctrlKey && e.key.toLowerCase() === "o") { e.preventDefault(); openDirectory() }
+      if (e.ctrlKey && e.key.toLowerCase() === "n") { e.preventDefault(); createFile() }
+      if (e.ctrlKey && e.key.toLowerCase() === "f") { e.preventDefault(); $("findbar").classList.add("open"); $("findInput").focus(); $("findInput").select() }
+      if (e.key === "Escape") { $("findbar").classList.remove("open") }
+    });
+    function findDirection(forward = true) {
+      const term = $("findInput").value; if (!term || !active) return;
+      const text = $("editor").value; let start = forward ? lastFind + term.length : lastFind - term.length;
+      if (lastFind < 0 || lastFind >= text.length) start = forward ? 0 : text.length;
+      const index = forward ? text.toLowerCase().indexOf(term.toLowerCase(), Math.max(0, start)) : text.toLowerCase().lastIndexOf(term.toLowerCase(), Math.max(0, start));
+      if (index >= 0) { lastFind = index; $("editor").focus(); $("editor").setSelectionRange(index, index + term.length) }
+    }
+    $("findNext").addEventListener("click", () => findDirection(true));
+    $("findPrev").addEventListener("click", () => findDirection(false));
+    $("findInput").addEventListener("keydown", e => { if (e.key === "Enter") findDirection(!e.shiftKey) });
+    $("findInput").addEventListener("input", () => lastFind = -1);
+
+    (async () => {
+      try {
+        const result = await call("restore");
+        if (!result) return;
+        workspace = result.workspace; treeData = result.tree;
+        $("workspaceName").textContent = baseName(workspace).toUpperCase();
+        $("workspaceStatus").textContent = workspace; renderTree();
+        if (Array.isArray(result.openTabs)) {
+          for (const item of result.openTabs.slice(-20)) {
+            if (item && typeof item.path === "string") {
+              try {
+                const content = await call("readFile", item.path);
+                tabs.push({ path: item.path, content, dirty: false });
+              } catch { }
+            }
+          }
+          if (tabs.length) { active = tabs[tabs.length - 1].path; renderTabs(); await openFile(active) }
+        }
+      } catch (e) { showStatus(errText(e)) }
+    })();
+  </script>
+</body>
+
+</html>

@@ -6,7 +6,7 @@
 
 <div align="center">
 
-![Version](https://img.shields.io/badge/version-1.2.5-7C5CFF?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.3.6-7C5CFF?style=for-the-badge)
 ![Electron](https://img.shields.io/badge/Electron-44.1.0-47848F?style=for-the-badge&logo=electron&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white)
@@ -151,8 +151,15 @@ As extensões oficiais identificadas no código são:
 | 📝 Notes | Bloco de notas com armazenamento |
 | 🔐 Passwords | Cofre de senhas e preenchimento de login |
 | 🔍 Zoom | Configurações de zoom por domínio |
+| 💻 Code | Editor de código integrado para abrir pastas, editar arquivos e organizar projetos |
 
 As extensões utilizam manifests e uma API interna de permissões.
+
+#### Saturnium Code
+
+O Saturnium Code é um editor leve integrado ao navegador. Abra uma pasta local para navegar pela árvore de arquivos e trabalhar com arquivos de texto em abas. Ele permite criar, ler, editar e salvar arquivos, criar pastas, renomear, mover e excluir itens, além de localizar texto no arquivo aberto. As alterações são salvas automaticamente após uma breve pausa ou com `Ctrl+S`.
+
+O acesso ao sistema de arquivos começa quando você escolhe uma pasta. As operações da extensão ficam limitadas à pasta aberta; a árvore oculta diretórios comuns de dependências e controle de versão, como `node_modules` e `.git`. Arquivos maiores que 5 MB não podem ser abertos. O Saturnium Code é um editor básico: não inclui terminal, depurador, IntelliSense ou realce de sintaxe completo como o VS Code.
 
 ## ⚡ Desempenho
 

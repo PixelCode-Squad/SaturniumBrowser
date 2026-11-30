@@ -19,6 +19,22 @@ class ExtensionAPI {
         };
     }
 
+    // Permissão: filesystem.readwrite
+    get filesystem() {
+        this.require("filesystem.readwrite");
+        return {
+            pickFolder: () => this.host.pickFolder(),
+            readDirectory: directory => this.host.readDirectory(directory),
+            readFile: file => this.host.readFile(file),
+            writeFile: (file, content) => this.host.writeFile(file, content),
+            createDirectory: directory => this.host.createDirectory(directory),
+            createFile: file => this.host.createFile(file),
+            rename: (source, destination) => this.host.renamePath(source, destination),
+            move: (source, destination) => this.host.movePath(source, destination),
+            remove: target => this.host.removePath(target)
+        };
+    }
+
     // Permissão: theme.apply
     get theme() {
         this.require("theme.apply");

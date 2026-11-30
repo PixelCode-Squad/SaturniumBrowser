@@ -1,0 +1,14 @@
+{
+  "name": "Saturnium Code",
+  "id": "saturnium.code",
+  "version": "1.0.0",
+  "description": "Editor de código integrado com arquivos locais, abas, busca e operações de pasta.",
+  "author": "Saturnium",
+  "icon": "💻",
+  "main": "extension.js",
+  "settings": "settings.html",
+  "permissions": [
+    "storage",
+    "filesystem.readwrite"
+  ]
+}
