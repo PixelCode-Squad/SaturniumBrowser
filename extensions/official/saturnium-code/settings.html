@@ -30,7 +30,7 @@
     .code-app {
       height: 100vh;
       display: grid;
-      grid-template-rows: 38px 1fr 22px
+      grid-template-rows: 38px minmax(0, 1fr) 22px
     }
 
     .titlebar {
@@ -64,9 +64,14 @@
       background: #232b50
     }
 
+    .icon-btn:disabled {
+      opacity: .55;
+      cursor: not-allowed
+    }
+
     .workspace {
       display: grid;
-      grid-template-columns: 260px 1fr;
+      grid-template-columns: 260px minmax(0, 1fr);
       min-height: 0
     }
 
@@ -75,7 +80,7 @@
       background: #0c1020;
       border-right: 1px solid #262d50;
       display: grid;
-      grid-template-rows: auto 1fr
+      grid-template-rows: auto minmax(0, 1fr)
     }
 
     .side-head {
@@ -92,8 +97,27 @@
     }
 
     .tree {
-      overflow: auto;
-      padding: 6px 5px 18px
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 6px 5px 18px;
+      scrollbar-gutter: stable;
+      scrollbar-width: thin;
+      scrollbar-color: #46527e #0c1020
+    }
+
+    .tree::-webkit-scrollbar {
+      width: 10px
+    }
+
+    .tree::-webkit-scrollbar-track {
+      background: #0c1020
+    }
+
+    .tree::-webkit-scrollbar-thumb {
+      background: #46527e;
+      border: 2px solid #0c1020;
+      border-radius: 6px
     }
 
     .tree-row {
@@ -124,6 +148,22 @@
       font-weight: 600
     }
 
+    .tree-chevron,
+    .tree-icon,
+    .tab-icon {
+      display: inline-block;
+      flex: 0 0 auto
+    }
+
+    .tree-chevron {
+      width: 14px;
+      color: #a9b3d5
+    }
+
+    .tree-icon {
+      width: 20px
+    }
+
     .tree-children {
       margin-left: 14px;
       border-left: 1px solid #252d50
@@ -132,7 +172,19 @@
     .editor-area {
       min-width: 0;
       display: grid;
-      grid-template-rows: 36px 1fr
+      grid-template-rows: 36px minmax(0, 1fr)
+    }
+
+    #editorContent {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr)
+    }
+
+    #empty,
+    #editShell {
+      grid-area: 1 / 1
     }
 
     .tabs {
@@ -181,7 +233,8 @@
     .edit-shell {
       min-height: 0;
       display: grid;
-      grid-template-columns: 48px 1fr
+      grid-template-columns: 48px minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr)
     }
 
     .line-numbers {
@@ -205,7 +258,8 @@
       color: #e7ebfa;
       font: 13px/20px Consolas, "Courier New", monospace;
       tab-size: 4;
-      white-space: pre
+      white-space: pre-wrap;
+      overflow-wrap: anywhere
     }
 
     .empty {
@@ -279,7 +333,7 @@
 
     @media(max-width:760px) {
       .workspace {
-        grid-template-columns: 210px 1fr
+        grid-template-columns: 210px minmax(0, 1fr)
       }
 
       .findbar {
@@ -294,6 +348,7 @@
     <header class="titlebar">
       <strong>💻 Saturnium Code</strong>
       <button id="open" class="action">Abrir pasta</button>
+      <button id="closeWorkspace" class="icon-btn" title="Fechar a pasta aberta" disabled>Fechar pasta</button>
       <button id="newFile" class="icon-btn" title="Novo arquivo">＋ Arquivo</button>
       <button id="newFolder" class="icon-btn" title="Nova pasta">＋ Pasta</button>
     </header>
@@ -338,12 +393,28 @@
     function baseName(p) { return p.replace(/[\\\\/]+$/, "").split(/[\\\\/]/).pop() }
     function dirname(p) { const i = Math.max(p.lastIndexOf("\\\\"), p.lastIndexOf("/")); return i < 0 ? "" : p.slice(0, i) }
     function displayName(p) { return baseName(p) }
+    function fileIcon(p) {
+      const name = baseName(p).toLowerCase();
+      const ext = name.includes(".") ? name.slice(name.lastIndexOf(".") + 1) : "";
+      const icons = {
+        js: "🟨", mjs: "🟨", cjs: "🟨", ts: "🔷", tsx: "⚛️", jsx: "⚛️",
+        html: "🌐", htm: "🌐", css: "🎨", scss: "🎨", less: "🎨",
+        json: "🧩", md: "📝", txt: "📄", py: "🐍", java: "☕",
+        c: "🔧", h: "🔧", cpp: "🔧", hpp: "🔧", cs: "🟪",
+        go: "🐹", rs: "🦀", php: "🐘", sql: "🗃️", xml: "📰",
+        svg: "🖼️", png: "🖼️", jpg: "🖼️", jpeg: "🖼️", gif: "🖼️",
+        yml: "⚙️", yaml: "⚙️", sh: "⌨️", bat: "⌨️", ps1: "⌨️"
+      };
+      if (name === "dockerfile") return "🐳";
+      if (name === "makefile") return "⚙️";
+      return icons[ext] || "📄";
+    }
     function selectedNode(p) { document.querySelectorAll("[data-path]").forEach(el => el.classList.toggle("selected", el.dataset.path === p)) }
 
     function treeMarkup(nodes) {
       return nodes.map(n => {
         const dir = n.type === "directory";
-        const row = `<button class="tree-row ${dir ? "directory" : ""}" data-path="${esc(n.path)}" data-type="${n.type}">${dir ? "▶ " : ""}${esc(n.name)}</button>`;
+        const row = `<button class="tree-row ${dir ? "directory" : ""}" data-path="${esc(n.path)}" data-type="${n.type}">${dir ? '<span class="tree-chevron">▶</span><span class="tree-icon">📁</span>' : `<span class="tree-icon">${fileIcon(n.name)}</span>`}<span>${esc(n.name)}</span></button>`;
         return dir
           ? `<div>${row}<div class="tree-children" data-parent="${esc(n.path)}" style="display:none"></div></div>`
           : `<div>${row}</div>`;
@@ -374,24 +445,41 @@
       if (!existing) {
         try {
           const content = await call("readFile", file);
-          tabs.push({ path: file, content, dirty: false });
+          tabs.push({ path: file, content, dirty: false, selectionStart: 0, selectionEnd: 0, scrollTop: 0, scrollLeft: 0 });
         } catch (e) { showStatus(errText(e)); return }
       }
+      if (active && active !== file) storeEditorPosition();
       active = file;
       const tab = tabs.find(t => t.path === file);
-      $("editor").value = tab.content;
+      const editor = $("editor");
+      editor.value = tab.content;
+      const start = Math.min(tab.selectionStart || 0, editor.value.length);
+      const end = Math.min(tab.selectionEnd || start, editor.value.length);
+      editor.setSelectionRange(start, end);
+      editor.scrollTop = tab.scrollTop || 0;
+      editor.scrollLeft = tab.scrollLeft || 0;
       $("empty").style.display = "none"; $("editShell").style.display = "grid";
       $("saveStatus").textContent = tab.dirty ? "Não salvo" : "";
       selectedNode(file); renderTabs(); updateLineNumbers(); updateCursor();
-      $("editor").focus();
+      editor.focus();
     }
 
     function renderTabs() {
       $("tabs").innerHTML = tabs.map(t => `
     <div class="tab ${t.path === active ? "active" : ""}" data-tab="${esc(t.path)}" role="button" tabindex="0">
-      <span class="tab-name">${esc(displayName(t.path))}${t.dirty ? " •" : ""}</span>
+      <span class="tab-icon">${fileIcon(t.path)}</span><span class="tab-name">${esc(displayName(t.path))}${t.dirty ? " •" : ""}</span>
       <button class="tab-close" data-close="${esc(t.path)}" title="Fechar aba">×</button>
     </div>`).join("");
+    }
+
+    function storeEditorPosition() {
+      const tab = tabs.find(t => t.path === active);
+      if (!tab) return;
+      const editor = $("editor");
+      tab.selectionStart = editor.selectionStart;
+      tab.selectionEnd = editor.selectionEnd;
+      tab.scrollTop = editor.scrollTop;
+      tab.scrollLeft = editor.scrollLeft;
     }
 
     async function saveActive() {
@@ -415,9 +503,29 @@
       try {
         const result = await call("openWorkspace");
         if (!result) return;
+        clearTimeout(saveTimer);
         workspace = result.workspace; treeData = result.tree; tabs = [];
         active = null; $("workspaceName").textContent = baseName(workspace).toUpperCase();
+        $("closeWorkspace").disabled = false;
         $("workspaceStatus").textContent = workspace; $("empty").style.display = "grid"; $("editShell").style.display = "none";
+        $("editor").value = ""; $("saveStatus").textContent = ""; $("cursorStatus").textContent = "Ln 1, Col 1";
+        renderTree(); renderTabs();
+      } catch (e) { showStatus(errText(e)) }
+    }
+
+    async function closeWorkspace() {
+      if (!workspace) return;
+      if (tabs.some(tab => tab.dirty) && !confirm("Há alterações não salvas. Fechar a pasta e descartá-las?")) return;
+      clearTimeout(saveTimer);
+      try {
+        await call("closeWorkspace");
+        workspace = null; treeData = []; tabs = []; active = null;
+        $("workspaceName").textContent = "EXPLORADOR";
+        $("workspaceStatus").textContent = "Nenhuma pasta aberta";
+        $("closeWorkspace").disabled = true;
+        $("editor").value = ""; $("lineNumbers").textContent = "1";
+        $("cursorStatus").textContent = "Ln 1, Col 1"; $("saveStatus").textContent = "";
+        $("empty").style.display = "grid"; $("editShell").style.display = "none";
         renderTree(); renderTabs();
       } catch (e) { showStatus(errText(e)) }
     }
@@ -474,6 +582,7 @@
     }
 
     $("open").addEventListener("click", openDirectory);
+    $("closeWorkspace").addEventListener("click", closeWorkspace);
     $("newFile").addEventListener("click", createFile);
     $("newFolder").addEventListener("click", createFolder);
     $("tree").addEventListener("click", async e => {
@@ -491,7 +600,8 @@
             } catch (err) { showStatus(errText(err)) }
           }
           const shown = children.style.display !== "none";
-          children.style.display = shown ? "none" : "block"; row.textContent = (shown ? "▶ " : "▼ ") + " " + row.textContent.replace(/^[▶▼] /, "");
+          children.style.display = shown ? "none" : "block";
+          row.querySelector(".tree-chevron").textContent = shown ? "▶" : "▼";
         }
       } else openFile(p);
     });
@@ -519,9 +629,9 @@
       renderTabs(); updateLineNumbers(); updateCursor();
       clearTimeout(saveTimer); saveTimer = setTimeout(saveActive, 700);
     });
-    $("editor").addEventListener("scroll", updateLineNumbers);
-    $("editor").addEventListener("keyup", updateCursor);
-    $("editor").addEventListener("click", updateCursor);
+    $("editor").addEventListener("scroll", () => { updateLineNumbers(); storeEditorPosition() });
+    $("editor").addEventListener("keyup", () => { updateCursor(); storeEditorPosition() });
+    $("editor").addEventListener("click", () => { updateCursor(); storeEditorPosition() });
     $("editor").addEventListener("keydown", e => {
       if (e.key === "Tab") { e.preventDefault(); const s = $("editor").selectionStart, n = $("editor").selectionEnd, eTarget = $("editor"); eTarget.setRangeText("    ", s, n, "end"); eTarget.dispatchEvent(new Event("input")) }
     });
@@ -549,6 +659,7 @@
         const result = await call("restore");
         if (!result) return;
         workspace = result.workspace; treeData = result.tree;
+        $("closeWorkspace").disabled = false;
         $("workspaceName").textContent = baseName(workspace).toUpperCase();
         $("workspaceStatus").textContent = workspace; renderTree();
         if (Array.isArray(result.openTabs)) {
