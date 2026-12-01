@@ -36,6 +36,89 @@ function fillLoginScript(username, password) {
     return `(${body.toString()})(${JSON.stringify(String(username || ""))}, ${JSON.stringify(String(password || ""))})`;
 }
 
+function autofillTriggerScript(nonce, enabled) {
+    const body = function (token, active) {
+        const key = "__saturniumPasswordAutofill";
+        const previous = window[key];
+        if (previous && typeof previous.destroy === "function") previous.destroy();
+        if (!active || !token) {
+            delete window[key];
+            return;
+        }
+
+        const marker = "__saturnium_password_fill_request__:";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "🔑";
+        button.title = "Preencher com Saturnium Passwords";
+        button.setAttribute("aria-label", button.title);
+        button.style.cssText = "position:fixed;z-index:2147483647;width:34px;height:34px;padding:0;border:1px solid #5965a0;border-radius:8px;background:#171d36;color:#fff;font-size:17px;cursor:pointer;box-shadow:0 3px 12px #0008;display:none";
+        document.documentElement.appendChild(button);
+
+        let target = null;
+        const visible = el => {
+            const rect = el.getBoundingClientRect();
+            const style = getComputedStyle(el);
+            return rect.width > 0 && rect.height > 0 && style.visibility !== "hidden" && style.display !== "none";
+        };
+        const eligible = el => {
+            if (!(el instanceof HTMLInputElement) || el.disabled || el.readOnly || !visible(el)) return false;
+            const type = (el.type || "text").toLowerCase();
+            if (type === "password") return el.autocomplete !== "new-password";
+            if (!["text", "email", "tel"].includes(type)) return false;
+            return /user|login|email|identifier|account|conta/i.test(
+                [el.name, el.id, el.autocomplete, el.placeholder].join(" ")
+            );
+        };
+        const position = () => {
+            if (!target || !target.isConnected || !visible(target)) {
+                button.style.display = "none";
+                return;
+            }
+            const rect = target.getBoundingClientRect();
+            button.style.left = `${Math.max(4, Math.min(window.innerWidth - 38, rect.right - 36))}px`;
+            button.style.top = `${Math.max(4, Math.min(window.innerHeight - 38, rect.top + (rect.height - 34) / 2))}px`;
+            button.style.display = "block";
+        };
+        const onFocus = event => {
+            target = eligible(event.target) ? event.target : null;
+            position();
+        };
+        const onBlur = () => {
+            setTimeout(() => {
+                if (document.activeElement !== target && document.activeElement !== button) {
+                    target = null;
+                    button.style.display = "none";
+                }
+            }, 0);
+        };
+        const onClick = event => {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (event.isTrusted && target && target.isConnected) console.info(marker + token);
+        };
+
+        document.addEventListener("focusin", onFocus, true);
+        document.addEventListener("focusout", onBlur, true);
+        window.addEventListener("resize", position);
+        window.addEventListener("scroll", position, true);
+        button.addEventListener("mousedown", event => event.preventDefault());
+        button.addEventListener("click", onClick);
+        onFocus({ target: document.activeElement });
+
+        window[key] = {
+            destroy() {
+                document.removeEventListener("focusin", onFocus, true);
+                document.removeEventListener("focusout", onBlur, true);
+                window.removeEventListener("resize", position);
+                window.removeEventListener("scroll", position, true);
+                button.remove();
+            }
+        };
+    };
+    return `(${body.toString()})(${JSON.stringify(String(nonce || ""))}, ${!!enabled})`;
+}
+
 const PIP_POSITIONS = new Set(["top-right", "top-left", "bottom-right", "bottom-left"]);
 
 // Botão flutuante "Miniplayer" (Picture-in-Picture) nas páginas configuradas.
@@ -115,4 +198,4 @@ const PIP_TOGGLE_SCRIPT = `(async function(){
   return "enter";
 })()`;
 
-module.exports = { fillLoginScript, pipInstallScript, PIP_REMOVE_SCRIPT, PIP_TOGGLE_SCRIPT, PIP_POSITIONS };
+module.exports = { fillLoginScript, autofillTriggerScript, pipInstallScript, PIP_REMOVE_SCRIPT, PIP_TOGGLE_SCRIPT, PIP_POSITIONS };

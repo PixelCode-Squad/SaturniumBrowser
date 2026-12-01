@@ -57,6 +57,24 @@ const KNOWN_BRANDS = [
 const CACHE_TTL_MS =
     6 * 60 * 60 * 1000; // 6 horas
 
+function normalizeHost(hostname) {
+    if (typeof hostname !== "string") return null;
+    const host = hostname.trim().toLowerCase().replace(/\.$/, "");
+    if (host.startsWith("[") && host.endsWith("]")) {
+        try {
+            return new URL(`http://${host}/`).hostname.toLowerCase();
+        } catch {
+            return null;
+        }
+    }
+    if (!host || host.length > 253 || !/^[a-z0-9.-]+$/.test(host)) return null;
+    const labels = host.split(".");
+    if (labels.some(label => !label || label.length > 63 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label))) {
+        return null;
+    }
+    return host;
+}
+
 
 class SecurityManager {
 
@@ -78,9 +96,9 @@ class SecurityManager {
         this.lastUpdated = 0;
 
 
-        // Bypass temporário ("continuar mesmo
-        // assim"), válido só durante esta sessão.
+        // Exceções permanentes e bypasses temporários são mantidos separados.
         this.allowedHosts = new Set();
+        this.allowedOnceHosts = new Set();
 
 
         this.loadCache();
@@ -122,6 +140,13 @@ class SecurityManager {
             this.maliciousUrls =
                 new Set(data.urls || []);
 
+            this.allowedHosts = new Set(
+                (Array.isArray(data.allowedHosts) ? data.allowedHosts : [])
+                    .map(normalizeHost)
+                    .filter(Boolean)
+                    .slice(0, 5000)
+            );
+
             this.lastUpdated =
                 data.updatedAt || 0;
 
@@ -159,11 +184,14 @@ class SecurityManager {
 
                     urls: [...this.maliciousUrls],
 
+                    allowedHosts: [...this.allowedHosts],
+
                     updatedAt: this.lastUpdated
 
                 }),
                 "utf8"
             );
+            return true;
 
         } catch (error) {
 
@@ -171,6 +199,7 @@ class SecurityManager {
                 "[SecurityManager] Erro ao salvar cache de segurança:",
                 error
             );
+            return false;
 
         }
 
@@ -323,10 +352,10 @@ class SecurityManager {
 
 
         const host =
-            parsed.hostname.toLowerCase();
+            normalizeHost(parsed.hostname) || parsed.hostname.toLowerCase();
 
 
-        if (this.allowedHosts.has(host)) {
+        if (this.allowedHosts.has(host) || this.allowedOnceHosts.has(host)) {
 
             return { blocked: false };
         }
@@ -474,7 +503,7 @@ class SecurityManager {
     isKnownMaliciousHost(host) {
 
         const normalized =
-            (host || "").toLowerCase();
+            normalizeHost(host) || (host || "").toLowerCase();
 
 
         if (!normalized) {
@@ -483,7 +512,7 @@ class SecurityManager {
         }
 
 
-        if (this.allowedHosts.has(normalized)) {
+        if (this.allowedHosts.has(normalized) || this.allowedOnceHosts.has(normalized)) {
 
             return false;
         }
@@ -500,9 +529,24 @@ class SecurityManager {
 
     allowOnce(hostname) {
 
-        this.allowedHosts.add(
-            (hostname || "").toLowerCase()
-        );
+        const host = normalizeHost(hostname);
+        if (!host) throw new Error("Domínio inválido.");
+        this.allowedOnceHosts.add(host);
+
+    }
+
+
+    allowHostPermanently(hostname) {
+
+        const host = normalizeHost(hostname);
+        if (!host) throw new Error("Domínio inválido.");
+        const alreadyAllowed = this.allowedHosts.has(host);
+        this.allowedHosts.add(host);
+        if (!this.saveCache()) {
+            if (!alreadyAllowed) this.allowedHosts.delete(host);
+            throw new Error("Não foi possível salvar o domínio na lista de permissões.");
+        }
+        return host;
 
     }
 

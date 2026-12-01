@@ -163,7 +163,10 @@ class BrowserManager {
                         this.security.check(url),
 
                     allowUrlOnce: (hostname) =>
-                        this.security.allowOnce(hostname)
+                        this.security.allowOnce(hostname),
+
+                    allowUrlPermanently: (hostname) =>
+                        this.security.allowHostPermanently(hostname)
 
                 }
             );

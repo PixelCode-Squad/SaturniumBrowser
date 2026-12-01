@@ -6,7 +6,7 @@
 
 <div align="center">
 
-![Version](https://img.shields.io/badge/version-1.3.6-7C5CFF?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.3.8-7C5CFF?style=for-the-badge)
 ![Electron](https://img.shields.io/badge/Electron-44.1.0-47848F?style=for-the-badge&logo=electron&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white)
@@ -97,6 +97,7 @@ Também existem verificações heurísticas para identificar determinados padrõ
 - Possíveis imitações de marcas conhecidas.
 
 As listas são armazenadas em cache, com intervalo de atualização de seis horas.
+Quando um endereço é bloqueado, o usuário pode continuar temporariamente durante a sessão do navegador ou confirmar uma exceção permanente para o domínio exato. A exceção permanente não libera automaticamente os subdomínios nem desativa a proteção para outros domínios.
 
 **Importante:** essas verificações são mecanismos complementares. Não substituem soluções profissionais de proteção, não garantem a identificação de todas as ameaças e podem apresentar falsos positivos.
 
@@ -149,11 +150,15 @@ As extensões oficiais identificadas no código são:
 | 📖 Dictionary | Consulta de palavras e definições |
 | 📺 Miniplayer | Picture-in-Picture para vídeos |
 | 📝 Notes | Bloco de notas com armazenamento |
-| 🔐 Passwords | Cofre de senhas e preenchimento de login |
+| 🔐 Passwords | Cofre de senhas e sugestões de preenchimento de login |
 | 🔍 Zoom | Configurações de zoom por domínio |
 | 💻 Code | Editor de código integrado para abrir pastas, editar arquivos e organizar projetos |
 
 As extensões utilizam manifests e uma API interna de permissões.
+
+#### Saturnium Passwords
+
+Com o cofre desbloqueado, um botão de chave pode aparecer ao focar campos de login compatíveis em páginas HTTPS (ou em `localhost`). O usuário escolhe qual conta preencher; o navegador não preenche nem envia o formulário automaticamente. O cofre bloqueia após cinco minutos de inatividade.
 
 #### Saturnium Code
 

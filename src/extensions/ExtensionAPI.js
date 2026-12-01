@@ -74,7 +74,11 @@ class ExtensionAPI {
     // Permissão: pages.autofill (o host confere o domínio da aba antes de preencher)
     get autofill() {
         this.require("pages.autofill");
-        return { fill: data => this.host.fillLogin(this.id, data) };
+        return {
+            fill: data => this.host.fillLogin(this.id, data),
+            registerProvider: provider => this.host.registerAutofillProvider(this.id, provider),
+            refresh: () => this.host.refreshAutofill(this.id)
+        };
     }
 
     // Permissão: clipboard.write

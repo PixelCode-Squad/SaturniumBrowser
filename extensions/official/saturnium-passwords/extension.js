@@ -28,11 +28,15 @@ module.exports = {
 
         const exists = () => !!store.get().vault;
         const unlocked = () => !!key;
+        const hostMatchesSite = (host, site) => !!host && !!site &&
+            (host === site || host.endsWith("." + site));
+        const autofill = api.autofill;
 
         function lock() {
             if (key) key.fill(0);
             key = null; meta = null; entries = [];
             clearTimeout(lockTimer); lockTimer = null;
+            autofill.refresh();
         }
         function touch() {
             clearTimeout(lockTimer);
@@ -86,6 +90,21 @@ module.exports = {
             };
         }
 
+        autofill.registerProvider((host, id) => {
+            if (!unlocked()) return id ? null : [];
+            const matches = entries.filter(entry => hostMatchesSite(host, entry.site));
+            if (id) {
+                const entry = matches.find(item => item.id === id);
+                return entry ? {
+                    id: entry.id, site: entry.site, title: entry.title,
+                    username: entry.username, password: entry.password
+                } : null;
+            }
+            return matches.map(entry => ({
+                id: entry.id, site: entry.site, title: entry.title, username: entry.username
+            }));
+        });
+
         return {
             methods: {
                 status: () => status(),
@@ -108,7 +127,7 @@ module.exports = {
                         const r = vault.unlock(master, blob);
                         key = r.key; meta = blob.kdf;
                         entries = Array.isArray(r.payload.entries) ? r.payload.entries : [];
-                        failures = 0; touch();
+                        failures = 0; touch(); autofill.refresh();
                     } catch (error) {
                         failures += 1;
                         if (failures >= 5) lockedUntil = Date.now() + Math.min(300, 15 * (failures - 4)) * 1000;
@@ -138,6 +157,7 @@ module.exports = {
                     const clean = sanitize(input || {}, existing);
                     if (existing) Object.assign(existing, clean); else entries.push(clean);
                     persist();
+                    autofill.refresh();
                     return status();
                 },
 
@@ -146,6 +166,7 @@ module.exports = {
                     find(id);
                     entries = entries.filter(e => e.id !== id);
                     persist();
+                    autofill.refresh();
                     return status();
                 },
 
@@ -196,6 +217,7 @@ module.exports = {
                         added++;
                     }
                     persist();
+                    autofill.refresh();
                     return { added, skipped, ...status() };
                 }
             },

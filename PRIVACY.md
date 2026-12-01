@@ -1,14 +1,14 @@
 # Política de Privacidade — SaturniumBrowser
 
 **Última atualização:** 30 de novembro de 2026  
-**Versão do aplicativo revisada:** 1.3.6
+**Versão do aplicativo revisada:** 1.3.8
 
 Esta política descreve o tratamento de informações identificado no código-fonte do SaturniumBrowser. O navegador é um projeto open source desenvolvido por Jefferson Passarelli Santos (`@Jeffin-PVP`). Esta política deve ser revisada sempre que funcionalidades, provedores ou integrações de rede forem alterados.
 
 ## 1. Resumo
 
 - O histórico, os registros de downloads, as configurações e os dados das extensões são armazenados localmente no computador.
-- O SaturniumBrowser não implementa, no código-fonte revisado da versão 1.3.6, um serviço próprio de conta, sincronização em nuvem, publicidade comportamental ou analytics centralizado.
+- O SaturniumBrowser não implementa, no código-fonte revisado da versão 1.3.8, um serviço próprio de conta, sincronização em nuvem, publicidade comportamental ou analytics centralizado.
 - Algumas funções se conectam a serviços de terceiros. Essas conexões podem transmitir dados técnicos da conexão e os dados necessários para a função solicitada.
 - O conteúdo enviado ao provedor de IA escolhido pelo usuário é transmitido a esse provedor. Provedores locais podem processar as solicitações no próprio computador.
 
@@ -26,7 +26,7 @@ O aplicativo armazena localmente, conforme os recursos utilizados:
 | Notas | Conteúdo das notas da extensão Saturnium Notes, armazenado localmente. |
 | Cofre de senhas | O cofre da extensão Saturnium Passwords é criptografado pela implementação da extensão com uma senha mestra. A chave de desbloqueio é mantida em memória enquanto o cofre está desbloqueado e há bloqueio automático após cinco minutos de inatividade. |
 | Configuração de IA | Provedor, modelo, endpoint e preferências. As chaves de API são protegidas com `safeStorage` do Electron quando a criptografia está disponível no ambiente. |
-| Cache de segurança | Listas de URLs/domínios identificados por feeds públicos, armazenadas localmente. |
+| Cache de segurança | Listas de URLs/domínios identificados por feeds públicos e exceções permanentes de domínios escolhidos pelo usuário, armazenadas localmente. |
 | Logs de atualização | Registros técnicos do `electron-updater`, gravados localmente em `updater.log`. |
 
 A localização exata do diretório de dados pode variar conforme a versão do Windows e a configuração do Electron. O histórico e os downloads usam a pasta `SaturniumBrowser` dentro de `%APPDATA%`; outros módulos usam o diretório `userData` fornecido pelo Electron.
@@ -47,7 +47,7 @@ Esses provedores podem receber o termo pesquisado, endereço IP, informações t
 
 ### 3.3 Verificação de segurança
 
-Na inicialização, o módulo de segurança tenta baixar listas públicas de URLs maliciosas do URLhaus e do OpenPhish. As listas são armazenadas em cache local e a atualização respeita um intervalo mínimo de seis horas. Essa consulta transmite uma solicitação aos serviços, que podem receber dados técnicos de conexão. O navegador usa essas listas e heurísticas locais para auxiliar na identificação de endereços suspeitos; elas não garantem proteção completa.
+Na inicialização, o módulo de segurança tenta baixar listas públicas de URLs maliciosas do URLhaus e do OpenPhish. As listas são armazenadas em cache local e a atualização respeita um intervalo mínimo de seis horas. Essa consulta transmite uma solicitação aos serviços, que podem receber dados técnicos de conexão. O navegador usa essas listas e heurísticas locais para auxiliar na identificação de endereços suspeitos; elas não garantem proteção completa. Se um endereço for bloqueado, o usuário pode continuar temporariamente durante a sessão do navegador ou confirmar uma exceção permanente para o hostname exato. As exceções permanentes são armazenadas localmente e não abrangem subdomínios automaticamente.
 
 ### 3.4 Atualizações do aplicativo
 
@@ -72,7 +72,7 @@ A extensão de dicionário consulta `dictionaryapi.dev` para palavras em inglês
 
 ### 3.7 Extensões e permissões
 
-As extensões oficiais possuem permissões declaradas em seus manifests. A extensão Dictionary tem acesso de rede limitado aos hosts declarados no manifesto. A extensão Passwords pode escrever dados na área de transferência e preencher campos de login quando o usuário aciona essa função e o domínio corresponde ao cadastro. A área de transferência é um recurso do sistema operacional e pode ser acessível a outros aplicativos em execução.
+As extensões oficiais possuem permissões declaradas em seus manifests. A extensão Dictionary tem acesso de rede limitado aos hosts declarados no manifesto. A extensão Passwords pode escrever dados na área de transferência e oferecer sugestões de preenchimento em campos de login compatíveis quando o cofre está desbloqueado. O usuário precisa escolher uma conta antes de os dados serem preenchidos, e o domínio deve corresponder ao cadastro. O navegador não envia o formulário automaticamente. A área de transferência é um recurso do sistema operacional e pode ser acessível a outros aplicativos em execução.
 
 O sistema de Desempenho funciona inteiramente no computador: mede o uso de memória e CPU dos processos do próprio navegador, não envia nenhum dado a serviços externos e guarda apenas suas preferências (limites e opções) em `performance.json`. Títulos e endereços das abas aparecem na página de desempenho somente para você e não são gravados. Uma aba suspensa mantém título, ícone e histórico de navegação em memória até ser reativada ou fechada.
 

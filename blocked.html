@@ -141,6 +141,31 @@
             background: #f2f2f2;
         }
 
+        #whitelist-button {
+            padding: 12px;
+
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            border-radius: 8px;
+
+            background: #8d1d17;
+
+            color: #ffffff;
+
+            font-size: 13px;
+            font-weight: 700;
+
+            cursor: pointer;
+        }
+
+        #whitelist-button:hover {
+            background: #751812;
+        }
+
+        .allow-note {
+            margin: -4px 0 0;
+            font-size: 12px;
+        }
+
 
         #continue-link {
             color: #ffd9d6;
@@ -183,6 +208,14 @@
                 Voltar para a segurança
             </button>
 
+            <button id="whitelist-button" type="button" hidden>
+                Adicionar este domínio à lista de permissões e continuar
+            </button>
+
+            <p id="allow-note" class="allow-note" hidden>
+                A exceção será permanente e válida somente para este domínio.
+            </p>
+
             <a id="continue-link">
                 Continuar mesmo assim (não recomendado)
             </a>
@@ -195,6 +228,7 @@
     <script>
 
         let blockedUrl = "";
+        let blockedHost = "";
 
 
         document.getElementById(
@@ -229,6 +263,19 @@
             }
         );
 
+        document.getElementById(
+            "whitelist-button"
+        ).addEventListener(
+            "click",
+            () => {
+                if (!blockedUrl || !blockedHost) return;
+                if (!window.confirm(`Permitir permanentemente ${blockedHost}? A proteção continuará ativa para os outros domínios.`)) return;
+                window.location.href =
+                    "saturnium://blocked/whitelist?url=" +
+                    encodeURIComponent(blockedUrl);
+            }
+        );
+
 
         // ==========================================
         // RENDERIZAR AVISO
@@ -240,6 +287,18 @@
                 data || {};
 
             blockedUrl = url || "";
+            blockedHost = "";
+            try {
+                const parsed = new URL(blockedUrl);
+                if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+                    blockedHost = parsed.hostname;
+                }
+            } catch (error) {
+                console.error("[Security] URL bloqueada inválida:", error);
+            }
+
+            document.getElementById("whitelist-button").hidden = !blockedHost;
+            document.getElementById("allow-note").hidden = !blockedHost;
 
 
             document.getElementById(

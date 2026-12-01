@@ -150,6 +150,9 @@ class TabManager {
         this.allowUrlOnce =
             callbacks.allowUrlOnce || null;
 
+        this.allowUrlPermanently =
+            callbacks.allowUrlPermanently || null;
+
         // Chamado quando uma página interna termina de carregar
         // (usado para aplicar temas de extensões).
         this.onInternalPageLoaded =
@@ -2054,6 +2057,24 @@ class TabManager {
     // NAVEGAR
     // =====================================
 
+    blockedTarget(tab, requestedUrl) {
+        try {
+            const page = new URL(tab.url);
+            if (page.protocol !== "saturnium:" || page.hostname !== "blocked") return null;
+
+            const blockedUrl = new URL(page.searchParams.get("url") || "");
+            const target = new URL(requestedUrl);
+            if (!["http:", "https:"].includes(blockedUrl.protocol) ||
+                !["http:", "https:"].includes(target.protocol) ||
+                blockedUrl.href !== target.href) {
+                return null;
+            }
+            return target;
+        } catch {
+            return null;
+        }
+    }
+
     navigate(input) {
 
         const tab =
@@ -2132,9 +2153,7 @@ class TabManager {
             // (saturnium://blocked/continue?url=...)
             // =============================
 
-            if (
-                /^saturnium:\/\/blocked\/continue/i.test(value)
-            ) {
+            if (/^saturnium:\/\/blocked\/(?:continue|whitelist)(?:[?#]|$)/i.test(value)) {
 
                 let targetUrl = "";
 
@@ -2154,7 +2173,8 @@ class TabManager {
                 }
 
 
-                if (!targetUrl) {
+                const target = targetUrl ? this.blockedTarget(tab, targetUrl) : null;
+                if (!target) {
 
                     this.openInternalPage(
                         "newtab"
@@ -2163,29 +2183,25 @@ class TabManager {
                     return;
                 }
 
-
-                try {
-
-                    const hostname =
-                        new URL(targetUrl).hostname;
-
-                    if (
-                        typeof this.allowUrlOnce === "function"
-                    ) {
-
-                        this.allowUrlOnce(
-                            hostname
-                        );
-
+                if (/^saturnium:\/\/blocked\/whitelist(?:[?#]|$)/i.test(value)) {
+                    try {
+                        if (typeof this.allowUrlPermanently !== "function") {
+                            throw new Error("Lista de permissões indisponível.");
+                        }
+                        this.allowUrlPermanently(target.hostname);
+                    } catch (error) {
+                        console.error("[Security] Não foi possível salvar o domínio permitido:", error);
+                        this.openInternalPage("blocked", {
+                            url: target.href,
+                            reason: "Não foi possível adicionar este domínio à lista de permissões."
+                        });
+                        return;
                     }
+                } else if (typeof this.allowUrlOnce === "function") {
+                    this.allowUrlOnce(target.hostname);
+                }
 
-                } catch (error) {}
-
-
-                this.loadRealUrl(
-                    tab,
-                    targetUrl
-                );
+                this.loadRealUrl(tab, target.href);
 
                 return;
             }

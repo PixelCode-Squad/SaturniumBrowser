@@ -1,5 +1,6 @@
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const { dialog, net, clipboard, Menu } = require("electron");
 const scripts = require("./pageScripts");
 
@@ -38,7 +39,7 @@ const FETCH_TIMEOUT_MS = 8000;
 
 function cleanHost(h) {
     if (typeof h !== "string") return null;
-    const v = h.trim().toLowerCase().replace(/^www\./, "");
+    const v = h.trim().toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
     return HOST_RE.test(v) ? v : null;
 }
 
@@ -46,7 +47,15 @@ function webHost(webContents) {
     try {
         const u = new URL(webContents.getURL());
         if (u.protocol !== "http:" && u.protocol !== "https:") return null;
-        return u.hostname.toLowerCase().replace(/^www\./, "");
+        return u.hostname.toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
+    } catch { return null; }
+}
+
+function secureWebHost(webContents) {
+    try {
+        const url = new URL(webContents.getURL());
+        if (url.protocol !== "https:" && !(url.protocol === "http:" && url.hostname === "localhost")) return null;
+        return url.hostname.toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
     } catch { return null; }
 }
 
@@ -87,6 +96,8 @@ class ExtensionHost {
         this.zoomed = new WeakSet();     // abas cujo zoom foi alterado por extensões
         this.contributions = new Map(); // id -> { vars, wallpaper }
         this.cssKeys = new WeakMap();   // webContents -> key do insertCSS
+        this.autofillProviders = new Map();
+        this.autofillRequests = new WeakMap();
     }
 
     // ---------- API chamada pelo ExtensionAPI ----------
@@ -225,16 +236,65 @@ class ExtensionHost {
         this.refreshWeb();
     }
 
+    registerAutofillProvider(id, provider) {
+        if (typeof provider !== "function") throw new Error("Provedor de preenchimento inválido.");
+        this.autofillProviders.set(id, provider);
+        this.refreshWeb();
+        return true;
+    }
+
+    refreshAutofill(id) {
+        if (!this.autofillProviders.has(id)) throw new Error("Provedor de preenchimento não registrado.");
+        this.refreshWeb();
+        return true;
+    }
+
+    autofillSummaries(id, host) {
+        const provider = this.autofillProviders.get(id);
+        if (!provider || !host) return [];
+        const entries = provider(host);
+        if (!Array.isArray(entries)) throw new Error("O provedor retornou uma lista inválida.");
+        return entries.slice(0, 50).filter(entry => {
+            const site = cleanHost(entry && entry.site);
+            return entry && typeof entry.id === "string" && entry.id.length <= 64 &&
+                site && hostMatches([site], host) &&
+                typeof entry.title === "string" && typeof entry.username === "string";
+        }).map(entry => ({
+            id: entry.id,
+            site: cleanHost(entry.site),
+            title: entry.title.slice(0, 120),
+            username: entry.username.slice(0, 300)
+        }));
+    }
+
+    resolveAutofillCredential(id, host, credentialId) {
+        const provider = this.autofillProviders.get(id);
+        if (!provider) return null;
+        const entry = provider(host, credentialId);
+        const site = cleanHost(entry && entry.site);
+        if (!entry || entry.id !== credentialId || !site || !hostMatches([site], host) ||
+            typeof entry.username !== "string" || entry.username.length > 500 ||
+            typeof entry.password !== "string" || entry.password.length > 1000) {
+            return null;
+        }
+        return { host: site, username: entry.username, password: entry.password };
+    }
+
     // O host confere que a aba ativa pertence ao domínio do cadastro antes de entregar a senha.
     async fillLogin(id, data) {
+        const webContents = this.getActiveWebContents();
+        return this.fillLoginInWebContents(webContents, data);
+    }
+
+    async fillLoginInWebContents(webContents, data) {
         const { host, username, password } = data || {};
-        const wc = this.getActiveWebContents();
+        const wc = webContents;
         if (!wc || wc.isDestroyed()) throw new Error("Abra o site do login em uma aba.");
         const target = cleanHost(host);
         let url;
         try { url = new URL(wc.getURL()); } catch { url = null; }
         if (!target || !url) throw new Error("Abra o site do login em uma aba.");
-        const current = url.hostname.toLowerCase().replace(/^www\./, "");
+        const current = url.hostname.toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
         const secure = url.protocol === "https:" || (url.protocol === "http:" && current === "localhost");
         if (!secure) throw new Error("O preenchimento só funciona em páginas https.");
         if (current !== target && !current.endsWith("." + target)) {
@@ -298,10 +358,10 @@ class ExtensionHost {
     }
 
     clear(id) {
-        if (this.contributions.delete(id)) {
-            this.refreshAll();
-            this.refreshWeb();
-        }
+        const removedContribution = this.contributions.delete(id);
+        const removedProvider = this.autofillProviders.delete(id);
+        if (removedContribution) this.refreshAll();
+        if (removedContribution || removedProvider) this.refreshWeb();
     }
 
     async pickImage() {
@@ -502,6 +562,8 @@ class ExtensionHost {
             }
         } catch { /* página trocou durante a injeção */ }
 
+        await this.applyAutofill(webContents);
+
         const factor = this.zoomFor(host);
         if (factor) {
             webContents.setZoomFactor(factor);
@@ -509,6 +571,36 @@ class ExtensionHost {
         } else if (this.zoomed.has(webContents)) {
             webContents.setZoomFactor(1);
             this.zoomed.delete(webContents);
+        }
+    }
+
+    async applyAutofill(webContents) {
+        const host = secureWebHost(webContents);
+
+        let request = null;
+        if (host) {
+            for (const id of this.autofillProviders.keys()) {
+                try {
+                    if (this.autofillSummaries(id, host).length) {
+                        request = { id, host, token: crypto.randomBytes(16).toString("hex") };
+                        break;
+                    }
+                } catch (error) {
+                    console.error(`[Extensions] Provedor de preenchimento "${id}" falhou:`, error);
+                }
+            }
+        }
+
+        if (request) this.autofillRequests.set(webContents, request);
+        else this.autofillRequests.delete(webContents);
+
+        try {
+            await webContents.executeJavaScript(
+                scripts.autofillTriggerScript(request ? request.token : "", !!request),
+                true
+            );
+        } catch (error) {
+            console.error("[Extensions] Não foi possível atualizar o atalho de preenchimento:", error.message);
         }
     }
 
@@ -526,6 +618,18 @@ class ExtensionHost {
         if (this.wired.has(webContents)) return;
         this.wired.add(webContents);
 
+        webContents.on("console-message", (event, ...args) => {
+            const request = this.autofillRequests.get(webContents);
+            if (!request) return;
+            const details = args[0];
+            const text = typeof args[1] === "string"
+                ? args[1]
+                : details && typeof details.message === "string" ? details.message : "";
+            if (text === "__saturnium_password_fill_request__:" + request.token) {
+                this.showAutofillMenu(webContents, request);
+            }
+        });
+
         webContents.on("before-input-event", (event, input) => {
             if (input.type !== "keyDown" || !input.alt || input.control || input.meta || input.shift) return;
             if (String(input.key).toLowerCase() !== "p") return;
@@ -535,6 +639,47 @@ class ExtensionHost {
         });
 
         webContents.on("context-menu", (event, params) => this.showContextMenu(webContents, params));
+    }
+
+    showAutofillMenu(webContents, request) {
+        if (!webContents || webContents.isDestroyed() || secureWebHost(webContents) !== request.host) return;
+        let summaries;
+        try {
+            summaries = this.autofillSummaries(request.id, request.host);
+        } catch (error) {
+            console.error("[Extensions] Não foi possível ler os logins salvos:", error);
+            return;
+        }
+        if (!summaries.length) return;
+
+        const items = summaries.map(entry => ({
+            label: `${entry.title}${entry.username ? ` — ${entry.username}` : ""}`.slice(0, 180),
+            click: async () => {
+                try {
+                    if (webContents.isDestroyed() || secureWebHost(webContents) !== request.host) return;
+                    const credential = this.resolveAutofillCredential(request.id, request.host, entry.id);
+                    if (!credential) throw new Error("O cofre foi bloqueado ou o login não está mais disponível.");
+                    const result = await this.fillLoginInWebContents(webContents, credential);
+                    if (!result.password && !result.user) {
+                        const win = this.getWindow();
+                        await dialog.showMessageBox(win && !win.isDestroyed() ? win : undefined, {
+                            type: "info",
+                            message: "Não encontrei um campo de senha preenchível nesta página."
+                        });
+                    }
+                } catch (error) {
+                    console.error("[Extensions] Falha ao preencher o login:", error);
+                    const win = this.getWindow();
+                    await dialog.showMessageBox(win && !win.isDestroyed() ? win : undefined, {
+                        type: "error",
+                        message: "Não foi possível preencher este login.",
+                        detail: error.message
+                    });
+                }
+            }
+        }));
+        const win = this.getWindow();
+        Menu.buildFromTemplate(items).popup({ window: win && !win.isDestroyed() ? win : undefined });
     }
 
     showContextMenu(webContents, params) {
