@@ -254,8 +254,6 @@ window.browserAPI.onBookmarksUpdated(() => {
     updateBookmarkButton(currentPageUrl);
 });
 
-refreshBookmarksBar();
-
 
 // =====================================
 // BARRA DE ENDEREÇO

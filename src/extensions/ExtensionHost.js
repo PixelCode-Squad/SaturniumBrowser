@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { fileURLToPath } = require("url");
 const { dialog, net, clipboard, Menu } = require("electron");
 const scripts = require("./pageScripts");
 
@@ -781,7 +782,13 @@ class ExtensionHost {
         if (!webContents || webContents.isDestroyed()) return;
         let url;
         try { url = new URL(webContents.getURL()); } catch { return; }
-        if (url.protocol !== "saturnium:" || url.hostname !== "newtab") return;
+        const isNewTabProtocol = url.protocol === "saturnium:" && url.hostname === "newtab";
+        const newTabFile = path.resolve(__dirname, "..", "..", "newtab.html");
+        let isNewTabFile = false;
+        if (url.protocol === "file:") {
+            try { isNewTabFile = path.resolve(fileURLToPath(url)) === newTabFile; } catch { return; }
+        }
+        if (!isNewTabProtocol && !isNewTabFile) return;
         const { snowEnabled } = this.mergedSeasonalOptions();
         const script = `window.saturniumSeasonalEffects?.setSnow(${JSON.stringify(snowEnabled)});`;
         webContents.executeJavaScript(script).catch(error => {

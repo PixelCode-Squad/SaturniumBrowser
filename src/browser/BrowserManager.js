@@ -254,6 +254,7 @@ class BrowserManager {
         await this.extensions.initialize();
 
         this.tabManager.createTab();
+        this.extensions.host.refreshBookmarkDecoration();
 
         this.performance.start();
 

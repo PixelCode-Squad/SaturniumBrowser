@@ -1,9 +1,12 @@
 const assert = require("node:assert/strict");
+const path = require("node:path");
 const test = require("node:test");
+const { pathToFileURL } = require("node:url");
 const ExtensionAPI = require("../src/extensions/ExtensionAPI");
 const ExtensionHost = require("../src/extensions/ExtensionHost");
 const ExtensionManager = require("../src/extensions/ExtensionManager");
 const ExtensionPermissions = require("../src/extensions/ExtensionPermissions");
+const BrowserManager = require("../src/browser/BrowserManager");
 const themes = require("../extensions/official/saturnium-themes/extension");
 
 function makeHost() {
@@ -19,7 +22,7 @@ function makeHost() {
     };
     const internalContents = {
         isDestroyed: () => false,
-        getURL: () => "saturnium://newtab",
+        getURL: () => pathToFileURL(path.resolve(__dirname, "..", "newtab.html")).href,
         executeJavaScript: script => {
             scripts.push(script);
             return Promise.resolve();
@@ -67,6 +70,25 @@ test("host accepts only bounded snow and bookmark-light options and clears contr
     host.clear("saturnium.themes");
     assert.deepEqual(decorations.at(-1), { enabled: false, mode: "static" });
     assert.ok(scripts.some(script => script.includes("setSnow(false)")));
+});
+
+test("snow is applied to the file URL used by new tabs, not other local files", () => {
+    const { host, scripts } = makeHost();
+    const page = {
+        isDestroyed: () => false,
+        getURL: () => pathToFileURL(path.resolve(__dirname, "..", "history.html")).href,
+        executeJavaScript: script => {
+            scripts.push(script);
+            return Promise.resolve();
+        }
+    };
+
+    host.setSnow("saturnium.themes", { enabled: true });
+    const appliedCount = scripts.length;
+    host.applySnowTo(page);
+
+    assert.ok(appliedCount > 0);
+    assert.equal(scripts.length, appliedCount);
 });
 
 test("theme settings migrate legacy storage and persist seasonal controls without losing existing settings", () => {
@@ -137,4 +159,20 @@ test("extension deactivation clears host-owned visual contributions", () => {
     assert.deepEqual(cleared, ["saturnium.themes"]);
     assert.equal(record.enabled, false);
     assert.equal(record.instance, null);
+});
+
+test("initialization resends bookmark decoration after the extensions load", async () => {
+    const events = [];
+    const manager = {
+        extensions: {
+            initialize: async () => events.push("extensions"),
+            host: { refreshBookmarkDecoration: () => events.push("decoration") }
+        },
+        tabManager: { createTab: () => events.push("tab") },
+        performance: { start: () => events.push("performance") }
+    };
+
+    await BrowserManager.prototype.initialize.call(manager);
+
+    assert.deepEqual(events, ["extensions", "tab", "decoration", "performance"]);
 });
