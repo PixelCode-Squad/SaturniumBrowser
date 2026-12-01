@@ -84,8 +84,12 @@ function isColor(v) {
  * na interface do navegador e nas páginas internas. Extensões nunca
  * injetam CSS cru — só valores validados passam por aqui.
  */
+// Precisa bater com a altura de .bookmark-decoration em style.css
+const LIGHTS_STRIP_HEIGHT = 30;
+
 class ExtensionHost {
-    constructor({ getWindow, getInternalContents, getWebContents, getActiveWebContents, openExtensionPage }) {
+    constructor({ getWindow, getInternalContents, getWebContents, getActiveWebContents, openExtensionPage, setChromeExtraHeight }) {
+        this.setChromeExtraHeight = setChromeExtraHeight || (() => {});
         this.openExtensionPage = openExtensionPage || (() => {});
         this.wired = new WeakSet();      // abas com listeners (Alt+P, menu de contexto)
         this.pipInstalled = new WeakSet();
@@ -799,7 +803,12 @@ class ExtensionHost {
     refreshBookmarkDecoration() {
         const win = this.getWindow();
         if (!win || win.isDestroyed()) return;
-        win.webContents.send("extensions-bookmark-decoration", this.mergedSeasonalOptions().lights);
+        const lights = this.mergedSeasonalOptions().lights;
+        // A faixa das luzes fica no cromo da janela, acima da página web (que é uma
+        // view nativa posicionada por TabManager.updateBounds). Sem reservar essa
+        // altura, a página cobria a faixa e os pisca-piscas nunca apareciam.
+        this.setChromeExtraHeight(lights && lights.enabled === true ? LIGHTS_STRIP_HEIGHT : 0);
+        win.webContents.send("extensions-bookmark-decoration", lights);
     }
 }
 

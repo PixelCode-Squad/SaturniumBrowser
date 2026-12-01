@@ -192,6 +192,9 @@ class TabManager {
         this.downloadsBarHeight = 0;
 
         this.findBarHeight = 0;
+
+        // Altura extra do cromo (ex.: faixa dos pisca-piscas de Natal)
+        this.chromeExtraHeight = 0;
     }
 
 
@@ -2538,7 +2541,7 @@ class TabManager {
             this.window.getContentBounds();
 
 
-        const chromeHeight = this.window.isFullScreen() ? 0 : 176;
+        const chromeHeight = this.window.isFullScreen() ? 0 : 176 + this.chromeExtraHeight;
         const top = chromeHeight + this.findBarHeight;
 
         const bottom =
@@ -2587,6 +2590,13 @@ class TabManager {
 
         this.updateBounds();
 
+    }
+
+    setChromeExtraHeight(height) {
+        const value = Number.isFinite(height) ? Math.max(0, Math.min(80, Math.round(height))) : 0;
+        if (this.chromeExtraHeight === value) return;
+        this.chromeExtraHeight = value;
+        this.updateBounds();
     }
 
     setFindBarVisible(visible) {

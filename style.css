@@ -234,56 +234,74 @@ body.fullscreen .bookmark-decoration {
 .bookmark-decoration {
     display: none;
     position: relative;
-    height: 22px;
-    flex: 0 0 22px;
-    align-items: flex-start;
-    justify-content: space-around;
+    height: 30px;           /* mantenha igual a LIGHTS_STRIP_HEIGHT (ExtensionHost.js) */
+    flex: 0 0 30px;
     overflow: hidden;
-    padding: 0 18px;
     background: var(--sb-toolbar-bg);
+    border-top: 1px solid #292929;
+    box-sizing: border-box;
 }
 
 .bookmark-decoration.visible {
-    display: flex;
+    display: block;
 }
 
 .bookmark-decoration-wire {
     position: absolute;
-    top: 2px;
-    left: 0;
-    width: 100%;
-    height: 10px;
-    border-top: 1px solid #779070;
-    border-radius: 50%;
+    inset: 0;
+    pointer-events: none;
+}
+
+.bookmark-decoration-wire path {
+    fill: none;
+    stroke: #3f7a4c;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+}
+
+.bookmark-decoration-wire circle {
+    fill: #8a9a8f;
 }
 
 .bookmark-light {
-    position: relative;
-    z-index: 1;
+    --c: #ff4d4d;
+    position: absolute;
     width: 8px;
-    height: 11px;
-    margin-top: 5px;
-    border: 1px solid #fff9;
-    border-radius: 50% 50% 48% 48%;
-    background: #e84848;
-    box-shadow: 0 0 6px currentColor;
+    height: 13px;
+    margin-left: -4px;
+    transform-origin: 50% 0;
+    transform: rotate(var(--tilt, 0deg));
+    border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
+    background: radial-gradient(circle at 35% 30%, #fff 0, var(--c) 38%, color-mix(in srgb, var(--c) 55%, #000) 100%);
+    box-shadow: 0 0 7px 2px color-mix(in srgb, var(--c) 70%, transparent);
 }
 
-.bookmark-light:nth-of-type(3n + 1) { color: #ff5959; background: #ff5959; }
-.bookmark-light:nth-of-type(3n + 2) { color: #75e28a; background: #75e28a; }
-.bookmark-light:nth-of-type(3n) { color: #ffe16a; background: #ffe16a; }
+.bookmark-light::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -3px;
+    width: 5px;
+    height: 4px;
+    margin-left: -2.5px;
+    border-radius: 1px;
+    background: #1f3d2a;
+}
+
+.bookmark-light.c0 { --c: #ff4d4d; }
+.bookmark-light.c1 { --c: #4ade80; }
+.bookmark-light.c2 { --c: #ffd84d; }
+.bookmark-light.c3 { --c: #4da3ff; }
+.bookmark-light.c4 { --c: #ff8a3d; }
 
 .bookmark-decoration.colorful .bookmark-light {
-    animation: bookmark-light-color 1.8s linear infinite;
+    animation: bookmark-light-twinkle 1.6s ease-in-out infinite;
+    animation-delay: var(--delay, 0s);
 }
 
-.bookmark-decoration.colorful .bookmark-light:nth-of-type(2n) {
-    animation-delay: -.9s;
-}
-
-@keyframes bookmark-light-color {
-    0%, 100% { filter: hue-rotate(0deg) brightness(1); }
-    50% { filter: hue-rotate(180deg) brightness(1.7); }
+@keyframes bookmark-light-twinkle {
+    0%, 100% { filter: brightness(1.45) saturate(1.2); opacity: 1; }
+    50% { filter: brightness(.55) saturate(.9); opacity: .55; }
 }
 
 @media (prefers-reduced-motion: reduce) {

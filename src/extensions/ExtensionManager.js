@@ -7,7 +7,7 @@ const ExtensionHost = require("./ExtensionHost");
 const ExtensionRepository = require("./ExtensionRepository");
 
 class ExtensionManager {
-    constructor({ getWindow, getInternalContents, getWebContents, getActiveWebContents, openExtensionPage } = {}) {
+    constructor({ getWindow, getInternalContents, getWebContents, getActiveWebContents, openExtensionPage, setChromeExtraHeight } = {}) {
         this.root = path.join(app.getPath("userData"), "extensions");
         this.statePath = path.join(this.root, "state.json");
         this.storage = new ExtensionStorage(path.join(this.root, "storage"));
@@ -17,7 +17,8 @@ class ExtensionManager {
             getInternalContents: getInternalContents || (() => []),
             getWebContents: getWebContents || (() => []),
             getActiveWebContents: getActiveWebContents || (() => null),
-            openExtensionPage
+            openExtensionPage,
+            setChromeExtraHeight
         });
         this.loader = new ExtensionLoader(this.storage, this.host);
         this.extensions = new Map();

@@ -405,6 +405,15 @@
 
         }
 
+        .snow-ground {
+            position: fixed;
+            inset: 0;
+            z-index: 19;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
         .snow-layer {
             position: fixed;
             inset: 0;
@@ -778,154 +787,681 @@
     </script>
     <script>
     (() => {
+        // =====================================================
+        // NEVE DE NATAL
+        //  - flocos em 3 profundidades (longe / meio / perto)
+        //  - cada profundidade alimenta uma cordilheira própria no rodapé,
+        //    que cresce com o tempo (estado salvo; cresce até enquanto você está fora)
+        //  - flocos próximos também pousam no logo, no título (letra por letra),
+        //    na barra de busca e nos atalhos
+        // =====================================================
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const STORE_KEY = "saturnium.snow.v2";
+        const GROUND_SAMPLES = 192;
+        const ELEM_SAMPLES = 48;
+        const GROUND_COL = 3;
+        const ELEM_COL = 2;
+        const MAX_AWAY = 45 * 60;      // segundos de "nevasca offline" contabilizados
+        const AWAY_FACTOR = 0.5;       // fora da página a neve cai mais devagar
+
+        // do fundo para a frente
+        const LAYERS = [
+            { heightFrac: 0.27, freq: 1.5, slope: 1.2, fillSec: 1500, light: [208, 222, 246], shade: [118, 140, 192], alpha: 0.92 },
+            { heightFrac: 0.21, freq: 2.2, slope: 1.05, fillSec: 1150, light: [230, 240, 255], shade: [140, 163, 210], alpha: 0.96 },
+            { heightFrac: 0.14, freq: 3.1, slope: 0.9, fillSec: 850, light: [252, 254, 255], shade: [165, 186, 226], alpha: 1 }
+        ];
+
+        const textTops = new WeakMap();
+        function titleTops(el, rect) {
+            const key = `${rect.left | 0}:${rect.top | 0}:${rect.width | 0}`;
+            const cached = textTops.get(el);
+            if (cached && cached.key === key) return cached.segments;
+            const segments = [];
+            const node = el.firstChild;
+            if (node && node.nodeType === 3) {
+                const fs = parseFloat(getComputedStyle(el).fontSize) || 40;
+                const baseline = rect.top + rect.height / 2 + fs * 0.35;
+                const range = document.createRange();
+                const text = node.textContent;
+                for (let i = 0; i < text.length; i += 1) {
+                    range.setStart(node, i);
+                    range.setEnd(node, i + 1);
+                    const box = range.getBoundingClientRect();
+                    if (!box.width) continue;
+                    const c = text[i];
+                    let rise = 0.52;                           // altura-x
+                    if (/[A-Z0-9bdfhkl]/.test(c)) rise = 0.72; // maiúsculas e hastes
+                    else if (c === "t") rise = 0.62;
+                    else if (c === "i" || c === "j") rise = 0.68;
+                    segments.push({ x0: box.left, x1: box.right, y: baseline - fs * rise });
+                }
+            }
+            textTops.set(el, { key, segments });
+            return segments;
+        }
+
+        const ELEMENTS = [
+            {
+                key: "logo", selector: ".logo", maxDepth: 9, fillSec: 340,
+                geom: r => ({ x0: r.left + r.width * 0.16, w: r.width * 0.68, top: r.top + r.height * 0.2, curve: "round", ry: r.height * 0.3 })
+            },
+            {
+                key: "title", selector: "h1", maxDepth: 9, fillSec: 420,
+                geom: (r, el) => {
+                    const segments = titleTops(el, r);
+                    const fallback = r.top + r.height * 0.17;
+                    return {
+                        x0: r.left + 2, w: Math.max(0, r.width - 4), top: fallback, curve: "text",
+                        topAt: x => {
+                            let sum = 0;
+                            for (const dx of [-3, 0, 3]) {
+                                const seg = segments.find(s => x + dx >= s.x0 && x + dx <= s.x1);
+                                sum += seg ? seg.y : fallback + r.height * 0.1;
+                            }
+                            return sum / 3;
+                        }
+                    };
+                }
+            },
+            {
+                key: "search", selector: ".search-box", maxDepth: 11, fillSec: 480,
+                geom: r => ({ x0: r.left + 4, w: Math.max(0, r.width - 8), top: r.top, curve: "pill", ry: r.height / 2 })
+            },
+            {
+                key: "sc", selector: ".shortcut:not(.shortcut-add) .shortcut-icon", multi: true, maxDepth: 8, fillSec: 300,
+                geom: r => ({ x0: r.left, w: r.width, top: r.top, curve: "round", ry: r.height / 2 })
+            }
+        ];
+
         let effect = null;
+
+        // ---------- utilidades ----------
+        const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+        const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+        const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+        const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+        function makeNoise(seed) {
+            const hash = n => { const s = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453123; return s - Math.floor(s); };
+            return x => {
+                const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f);
+                return hash(i) * (1 - u) + hash(i + 1) * u;
+            };
+        }
+
+        // Cordilheira: ruído "ridged" em várias oitavas => picos e vales de verdade
+        function mountainProfile(noise, u, freq) {
+            let sum = 0, amp = 1, total = 0;
+            for (let o = 0; o < 4; o += 1) {
+                const v = 1 - Math.abs(2 * noise(u * freq * (1 << o) + o * 19.7) - 1);
+                sum += amp * Math.pow(v, 1.5);
+                total += amp;
+                amp *= 0.42;
+            }
+            const ridge = clamp(sum / total / 0.8, 0, 1);
+            const envelope = 0.5 + 0.5 * Math.pow(Math.abs(2 * u - 1), 1.3); // mais baixo no centro (não cobre o conteúdo)
+            return (0.16 + 0.84 * ridge) * envelope;
+        }
+
+        function resampleInto(dst, src) {
+            const n = dst.length, m = src.length;
+            if (!m) return;
+            for (let i = 0; i < n; i += 1) {
+                const pos = n > 1 ? i / (n - 1) * (m - 1) : 0;
+                const a = Math.floor(pos), b = Math.min(m - 1, a + 1), f = pos - a;
+                dst[i] = src[a] * (1 - f) + src[b] * f;
+            }
+        }
+
+        // ---------- superfícies (relevo de neve) ----------
+        function makeSurface(n, colW, slope, fillSec) {
+            return {
+                n, colW, slope, fillSec,
+                h: new Float32Array(n), T: new Float32Array(n), P: new Float32Array(n),
+                pool: 0, capacity: 0, rate: 0, maxPool: 40
+            };
+        }
+
+        function applyScale(S, amp, scale) {
+            let sum = 0;
+            for (let i = 0; i < S.n; i += 1) {
+                S.T[i] = S.P[i] * amp * scale;
+                sum += S.T[i];
+            }
+            S.capacity = sum * S.colW * 0.6;
+            S.rate = S.capacity / S.fillSec;
+            S.maxPool = Math.max(40, S.capacity * 0.03);
+        }
+
+        function relax(S, from, to, passes) {
+            const { h, n } = S;
+            const limit = S.slope * S.colW;
+            const a = Math.max(0, from), b = Math.min(n - 2, to);
+            for (let p = 0; p < passes; p += 1) {
+                for (let i = a; i <= b; i += 1) {
+                    const d = h[i] - h[i + 1];
+                    if (d > limit) { const m = (d - limit) * 0.3; h[i] -= m; h[i + 1] += m; }
+                    else if (-d > limit) { const m = (-d - limit) * 0.3; h[i + 1] -= m; h[i] += m; }
+                }
+            }
+        }
+
+        // Deposita neve perto de `col`, preferindo onde falta mais neve até a meta (formando montanhas)
+        function deposit(S, col, area) {
+            const { h, T, n } = S;
+            const a = Math.max(0, col - 40), b = Math.min(n - 1, col + 40);
+            let sum = 0;
+            for (let i = a; i <= b; i += 1) { const d = T[i] - h[i]; if (d > 0) sum += d; }
+            if (sum < 0.6) return false;
+            let r = Math.random() * sum, pick = col;
+            for (let i = a; i <= b; i += 1) {
+                const d = T[i] - h[i];
+                if (d > 0) { r -= d; if (r <= 0) { pick = i; break; } }
+            }
+            const R = Math.min(9, Math.max(2, Math.round(n / 25)));
+            const weights = [];
+            let ws = 0;
+            for (let j = -R; j <= R; j += 1) { const w = Math.exp(-(j * j) / (R * R * 0.45)); weights.push(w); ws += w; }
+            for (let j = -R; j <= R; j += 1) {
+                const idx = pick + j;
+                if (idx < 0 || idx >= n) continue;
+                h[idx] = Math.min(T[idx] * 1.08 + 0.6, h[idx] + (area / S.colW) * weights[j + R] / ws);
+            }
+            relax(S, pick - R - 10, pick + R + 10, 4);
+            S.dirty = true;
+            return true;
+        }
+
+        function bulkGrow(S, area) {
+            if (area <= 0) return;
+            const count = Math.min(500, Math.ceil(area / 5));
+            const each = area / count;
+            for (let c = 0; c < count; c += 1) deposit(S, (Math.random() * S.n) | 0, each);
+        }
 
         function setSnow(enabled) {
             if (enabled === !!effect) return;
-            if (!enabled) {
-                effect.cleanup();
-                effect = null;
-                return;
-            }
+            if (!enabled) { effect.cleanup(); effect = null; return; }
 
+            // ---------- canvases ----------
+            const groundCanvas = document.createElement("canvas");
+            groundCanvas.className = "snow-ground";
             const canvas = document.createElement("canvas");
             canvas.className = "snow-layer";
+            groundCanvas.setAttribute("aria-hidden", "true");
             canvas.setAttribute("aria-hidden", "true");
+            document.body.appendChild(groundCanvas);
             document.body.appendChild(canvas);
+            const gctx = groundCanvas.getContext("2d");
             const context = canvas.getContext("2d");
+            const shadeCanvas = document.createElement("canvas");
+            const sctx = shadeCanvas.getContext("2d");
             const clearButton = document.getElementById("clear-snow");
-            const targets = [".logo", "h1", ".search-box"]
-                .map(selector => document.querySelector(selector))
-                .filter(Boolean)
-                .map(element => ({ element, depth: reducedMotion.matches ? 3 : 0 }));
-            const flakes = [];
-            let frame = 0;
-            let lastFrame = 0;
-            let lastSpawn = 0;
-            let clearStarted = 0;
-            let width = 0;
-            let height = 0;
-            let pixelRatio = 1;
 
+            // ---------- estado ----------
+            let saved = null;
+            try { saved = JSON.parse(localStorage.getItem(STORE_KEY)); } catch { saved = null; }
+            if (!saved || saved.v !== 2 || !Array.isArray(saved.layers) || saved.layers.length !== LAYERS.length) saved = null;
+            const firstTime = !saved;
+            const seed = saved && Number.isFinite(saved.seed) ? saved.seed : Math.floor(Math.random() * 900) + 50;
+            let age = saved && Number.isFinite(saved.age) ? saved.age : 0;   // segundos de neve acumulada
+            const savedElems = (saved && saved.elems) || {};
+            const noises = LAYERS.map((_, k) => makeNoise(seed + k * 37.3));
+
+            let width = 0, height = 0, pixelRatio = 1;
+            let ground = [];
+            const elems = new Map();
+            let ageScale = 1 + 0.35 * clamp(age / 10800, 0, 1);
+
+            const flakes = [];
+            const glints = Array.from({ length: 9 }, (_, i) => ({ col: 0, period: 520 + i * 83, phase: i * 1.7, k: -1 }));
+            let frame = 0, lastFrame = 0, lastSpawn = 0, lastSave = 0, lastScan = 0, lastGround = 0;
+            let clearStarted = 0;
+            let savedGround = saved ? saved.layers : null;
+
+            // ---------- sprites ----------
+            function sprite(draw) {
+                const c = document.createElement("canvas");
+                c.width = c.height = 32;
+                draw(c.getContext("2d"));
+                return c;
+            }
+            const softSprite = sprite(g => {
+                const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+                gr.addColorStop(0, "rgba(255,255,255,1)");
+                gr.addColorStop(0.28, "rgba(255,255,255,.92)");
+                gr.addColorStop(0.6, "rgba(226,238,255,.28)");
+                gr.addColorStop(1, "rgba(226,238,255,0)");
+                g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+            });
+            const farSprite = sprite(g => {
+                const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+                gr.addColorStop(0, "rgba(215,230,255,.85)");
+                gr.addColorStop(0.5, "rgba(215,230,255,.3)");
+                gr.addColorStop(1, "rgba(215,230,255,0)");
+                g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+            });
+            const crystalSprite = sprite(g => {
+                g.translate(16, 16);
+                g.strokeStyle = "rgba(255,255,255,.95)";
+                g.lineWidth = 1.5; g.lineCap = "round";
+                for (let a = 0; a < 6; a += 1) {
+                    g.save(); g.rotate(a * Math.PI / 3);
+                    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -12);
+                    g.moveTo(0, -7); g.lineTo(-3.4, -10.6);
+                    g.moveTo(0, -7); g.lineTo(3.4, -10.6);
+                    g.stroke(); g.restore();
+                }
+                g.fillStyle = "#fff"; g.beginPath(); g.arc(0, 0, 2, 0, Math.PI * 2); g.fill();
+            });
+
+            // ---------- montar terreno ----------
+            function buildGround() {
+                const prev = ground.map(S => Array.from(S.h, v => v / (S.vh || height)));
+                ground = LAYERS.map((cfg, k) => {
+                    const n = Math.ceil(width / GROUND_COL) + 1;
+                    const S = makeSurface(n, width / (n - 1), cfg.slope, cfg.fillSec);
+                    S.vh = height;
+                    for (let i = 0; i < n; i += 1) S.P[i] = mountainProfile(noises[k], i / (n - 1), cfg.freq);
+                    applyScale(S, cfg.heightFrac * height, ageScale);
+                    const norm = prev[k] || (savedGround && savedGround[k]);
+                    if (norm && norm.length) {
+                        resampleInto(S.h, norm);
+                        for (let i = 0; i < n; i += 1) S.h[i] = clamp(S.h[i] * height, 0, S.T[i] * 1.08 + 0.6);
+                    }
+                    return S;
+                });
+                savedGround = null;
+            }
+
+            function elemGeom(entry) {
+                const rect = entry.el.getBoundingClientRect();
+                if (rect.width < 8 || rect.height < 4) return null;
+                return entry.def.geom(rect, entry.el);
+            }
+
+            function ensureElems() {
+                const alive = new Set();
+                for (const def of ELEMENTS) {
+                    const nodes = def.multi ? Array.from(document.querySelectorAll(def.selector)) : [document.querySelector(def.selector)];
+                    nodes.forEach((el, index) => {
+                        if (!el) return;
+                        const key = def.multi ? `${def.key}${index}` : def.key;
+                        alive.add(key);
+                        let entry = elems.get(key);
+                        if (!entry || entry.el !== el) {
+                            entry = { key, def, el, S: null, noise: makeNoise(seed + key.length * 13 + index * 7) };
+                            elems.set(key, entry);
+                        }
+                    });
+                }
+                for (const key of Array.from(elems.keys())) if (!alive.has(key)) elems.delete(key);
+            }
+
+            function syncElemSurface(entry, geom) {
+                const n = Math.ceil(geom.w / ELEM_COL) + 1;
+                if (entry.S && entry.S.n === n) return;
+                const S = makeSurface(n, geom.w / (n - 1), 0.85, entry.def.fillSec);
+                const prev = entry.S ? Array.from(entry.S.h) : (savedElems[entry.key] && savedElems[entry.key].s) || null;
+                for (let i = 0; i < n; i += 1) {
+                    const u = i / (n - 1);
+                    S.P[i] = Math.pow(Math.sin(Math.PI * u), 0.55) * (0.78 + 0.22 * entry.noise(u * 9));
+                }
+                applyScale(S, entry.def.maxDepth, ageScale);
+                if (prev) {
+                    resampleInto(S.h, prev);
+                    for (let i = 0; i < n; i += 1) S.h[i] = clamp(S.h[i], 0, S.T[i] * 1.08 + 0.4);
+                }
+                entry.S = S;
+            }
+
+            function topOffset(geom, x) {
+                const u = clamp((x - geom.x0) / geom.w, 0, 1);
+                if (geom.curve === "text") return geom.topAt(x);
+                if (geom.curve === "round") {
+                    const v = 2 * u - 1;
+                    return geom.top + geom.ry * (1 - Math.sqrt(Math.max(0, 1 - v * v)));
+                }
+                if (geom.curve === "pill") {
+                    const px = u * geom.w, r = Math.min(geom.ry, geom.w / 2);
+                    let d = 0;
+                    if (px < r) d = (r - px) / r; else if (px > geom.w - r) d = (px - (geom.w - r)) / r;
+                    return geom.top + r * (1 - Math.sqrt(Math.max(0, 1 - d * d)));
+                }
+                return geom.top;
+            }
+
+            // ---------- crescimento offline ----------
+            function catchUp(seconds) {
+                for (const S of ground) bulkGrow(S, S.rate * seconds);
+                for (const entry of elems.values()) if (entry.S) bulkGrow(entry.S, entry.S.rate * seconds);
+            }
+
+            // ---------- persistência ----------
+            function saveState() {
+                try {
+                    const norm = S => {
+                        const out = [];
+                        for (let j = 0; j < GROUND_SAMPLES; j += 1) {
+                            const pos = j / (GROUND_SAMPLES - 1) * (S.n - 1);
+                            const a = Math.floor(pos), b = Math.min(S.n - 1, a + 1), f = pos - a;
+                            out.push(Number(((S.h[a] * (1 - f) + S.h[b] * f) / height).toFixed(4)));
+                        }
+                        return out;
+                    };
+                    const es = {};
+                    for (const [key, entry] of elems) {
+                        if (!entry.S) continue;
+                        const s = [];
+                        for (let j = 0; j < ELEM_SAMPLES; j += 1) {
+                            const pos = j / (ELEM_SAMPLES - 1) * (entry.S.n - 1);
+                            const a = Math.floor(pos), b = Math.min(entry.S.n - 1, a + 1), f = pos - a;
+                            s.push(Number((entry.S.h[a] * (1 - f) + entry.S.h[b] * f).toFixed(2)));
+                        }
+                        es[key] = { s };
+                    }
+                    localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, seed, age: Math.round(age), t: Date.now(), layers: ground.map(norm), elems: es }));
+                } catch { /* armazenamento indisponível: a neve só vale nesta sessão */ }
+            }
+
+            // ---------- tamanho ----------
             function resize() {
                 pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
                 width = window.innerWidth;
                 height = window.innerHeight;
-                canvas.width = Math.round(width * pixelRatio);
-                canvas.height = Math.round(height * pixelRatio);
-                context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-                drawStatic();
+                for (const c of [canvas, groundCanvas, shadeCanvas]) {
+                    c.width = Math.round(width * pixelRatio);
+                    c.height = Math.round(height * pixelRatio);
+                }
+                for (const g of [context, gctx, sctx]) g.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+                buildGround();
+                markDirty();
+                renderStatic();
             }
 
-            function bounds() {
-                return targets.map(target => ({
-                    target,
-                    rect: target.element.getBoundingClientRect()
-                }));
+            function markDirty() { for (const S of ground) S.dirty = true; }
+
+            // ---------- desenho do terreno ----------
+            function drawGround() {
+                gctx.clearRect(0, 0, width, height);
+                const p = clearStarted ? clamp((performance.now() - clearStarted) / 1700, 0, 1) : 0;
+                const scale = clearStarted ? 1 - smooth(p) : 1;
+                ground.forEach((S, k) => {
+                    const cfg = LAYERS[k];
+                    const { h, n, colW } = S;
+                    let maxH = 0;
+                    for (let i = 0; i < n; i += 1) if (h[i] > maxH) maxH = h[i];
+                    maxH *= scale;
+                    if (maxH < 0.6) return;
+                    const topY = height - maxH;
+
+                    const fill = gctx.createLinearGradient(0, topY, 0, height);
+                    fill.addColorStop(0, rgba(cfg.light, cfg.alpha));
+                    fill.addColorStop(1, rgba(mix(cfg.light, cfg.shade, 0.7), cfg.alpha));
+                    gctx.fillStyle = fill;
+                    gctx.beginPath();
+                    gctx.moveTo(0, height + 2);
+                    for (let i = 0; i < n; i += 1) gctx.lineTo(i * colW, height - h[i] * scale);
+                    gctx.lineTo(width, height + 2);
+                    gctx.closePath();
+                    gctx.fill();
+
+                    // faces iluminadas / em sombra (luz vinda da esquerda)
+                    sctx.clearRect(0, 0, width, height);
+                    for (let i = 1; i < n - 1; i += 1) {
+                        const slope = (h[i + 1] - h[i - 1]) / (2 * colW);
+                        const lit = clamp(0.5 + slope * 0.45, 0, 1);
+                        const y = height - h[i] * scale;
+                        if (lit < 0.5) {
+                            sctx.fillStyle = rgba(cfg.shade, clamp((0.5 - lit) * 1.1, 0, 0.6));
+                            sctx.fillRect(i * colW, y, colW + 0.7, height - y);
+                        } else if (lit > 0.56) {
+                            sctx.fillStyle = `rgba(255,255,255,${clamp((lit - 0.56) * 0.8, 0, 0.42)})`;
+                            sctx.fillRect(i * colW, y, colW + 0.7, height - y);
+                        }
+                    }
+                    sctx.globalCompositeOperation = "destination-out";
+                    const fade = sctx.createLinearGradient(0, topY, 0, height);
+                    fade.addColorStop(0, "rgba(0,0,0,0)");
+                    fade.addColorStop(0.55, "rgba(0,0,0,.55)");
+                    fade.addColorStop(1, "rgba(0,0,0,1)");
+                    sctx.fillStyle = fade;
+                    sctx.fillRect(0, 0, width, height);
+                    sctx.globalCompositeOperation = "source-over";
+                    gctx.drawImage(shadeCanvas, 0, 0, width, height);
+
+                    // linha de crista com brilho
+                    gctx.strokeStyle = `rgba(255,255,255,${0.5 + 0.18 * k})`;
+                    gctx.lineWidth = 1.1;
+                    gctx.beginPath();
+                    for (let i = 0; i < n; i += 1) {
+                        const y = height - h[i] * scale;
+                        if (i === 0) gctx.moveTo(0, y); else gctx.lineTo(i * colW, y);
+                    }
+                    gctx.stroke();
+                    S.dirty = false;
+                });
             }
 
-            function drawBanks(now) {
-                const clearing = clearStarted > 0;
-                const progress = clearing ? Math.min((now - clearStarted) / 1700, 1) : 0;
-                for (const { target, rect } of bounds()) {
-                    if (target.depth <= 0) continue;
-                    const pileWidth = Math.min(Math.max(rect.width * 0.65, 36), 150);
-                    const left = rect.left + (rect.width - pileWidth) / 2 - 7;
-                    const right = left + pileWidth + 14;
-                    const originalY = rect.top + 2;
-                    let y = originalY;
-                    let alpha = 1;
-                    if (clearing && progress > 0.18) {
-                        const fall = Math.min((progress - 0.18) / 0.82, 1);
-                        y += (height - originalY + 25) * fall * fall;
-                        alpha = Math.max(0, 1 - fall);
-                    }
+            // ---------- desenho da neve sobre os elementos ----------
+            function drawElemPile(entry, geom, now) {
+                const S = entry.S;
+                if (!S) return;
+                let max = 0;
+                for (let i = 0; i < S.n; i += 1) if (S.h[i] > max) max = S.h[i];
+                if (max < 0.25) return;
+                const p = clearStarted ? clamp((now - clearStarted) / 1700, 0, 1) : 0;
+                let shift = 0, alpha = 1;
+                if (clearStarted && p > 0.18) {
+                    const fall = (p - 0.18) / 0.82;
+                    shift = (height - geom.top + 25) * fall * fall;
+                    alpha = Math.max(0, 1 - fall);
+                }
+                const xs = [], tops = [], base = [];
+                for (let i = 0; i < S.n; i += 1) {
+                    const x = geom.x0 + i * S.colW;
+                    const b = topOffset(geom, x) + shift;
+                    base.push([x, b]);
+                    tops.push([x, b - S.h[i] - (S.h[i] > 0.4 ? 0.8 : 0)]);
+                    xs.push(x);
+                }
+                context.globalAlpha = alpha;
+                const grad = context.createLinearGradient(0, geom.top - max, 0, geom.top + 6);
+                grad.addColorStop(0, "#ffffff");
+                grad.addColorStop(1, "#cfe0fb");
+                context.fillStyle = grad;
+                context.beginPath();
+                context.moveTo(base[0][0], base[0][1] + 0.6);
+                context.lineTo(tops[0][0], tops[0][1]);
+                for (let i = 1; i < tops.length - 1; i += 1) {
+                    const mx = (tops[i][0] + tops[i + 1][0]) / 2, my = (tops[i][1] + tops[i + 1][1]) / 2;
+                    context.quadraticCurveTo(tops[i][0], tops[i][1], mx, my);
+                }
+                context.lineTo(tops[tops.length - 1][0], tops[tops.length - 1][1]);
+                for (let i = base.length - 1; i >= 0; i -= 1) context.lineTo(base[i][0], base[i][1] + 0.6);
+                context.closePath();
+                context.fill();
+                // contato com o elemento (sombra azulada)
+                context.strokeStyle = "rgba(120,150,205,.55)";
+                context.lineWidth = 1.2;
+                context.beginPath();
+                base.forEach(([x, y], i) => { if (i === 0) context.moveTo(x, y + 0.8); else context.lineTo(x, y + 0.8); });
+                context.stroke();
+                context.globalAlpha = 1;
+            }
 
-                    if (clearing && progress < 0.48) {
-                        const opening = Math.min(progress / 0.2, 1);
-                        context.strokeStyle = `rgba(180, 207, 238, ${1 - opening * 0.55})`;
-                        context.lineWidth = 2;
-                        context.beginPath();
-                        context.moveTo(left, originalY + 5);
-                        context.lineTo((left + right) / 2, originalY + 5 + opening * 12);
-                        context.moveTo(right, originalY + 5);
-                        context.lineTo((left + right) / 2, originalY + 5 + opening * 12);
-                        context.stroke();
-                    }
+            // ---------- pouso de flocos ----------
+            function landOnGround(layer, col) {
+                const S = ground[layer];
+                const area = Math.min(S.pool, 80);
+                if (area < 0.4) return;
+                if (deposit(S, col, area)) S.pool -= area;
+            }
 
-                    context.globalAlpha = alpha;
-                    context.fillStyle = "#f4f8ff";
+            function tryLandOnElements(f, geoms) {
+                for (const [entry, geom] of geoms) {
+                    if (!entry.S || f.x < geom.x0 || f.x > geom.x0 + geom.w) continue;
+                    const col = clamp(Math.round((f.x - geom.x0) / entry.S.colW), 0, entry.S.n - 1);
+                    const surfaceY = topOffset(geom, f.x) - entry.S.h[col];
+                    if (f.y >= surfaceY - 1 && f.y <= surfaceY + 7) {
+                        const area = Math.min(entry.S.pool, 40);
+                        if (area > 0.3 && deposit(entry.S, col, area)) entry.S.pool -= area;
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            function spawn() {
+                const z = Math.random();
+                const layer = z < 0.3 ? 0 : z < 0.6 ? 1 : 2;
+                const crystal = layer === 2 && Math.random() < 0.12;
+                flakes.push({
+                    x: -30 + Math.random() * (width + 60), y: -10,
+                    layer, crystal,
+                    r: layer === 0 ? 0.9 + Math.random() * 0.7 : layer === 1 ? 1.3 + Math.random() * 1.1 : 1.9 + Math.random() * 1.9,
+                    vy: layer === 0 ? 22 + Math.random() * 16 : layer === 1 ? 38 + Math.random() * 24 : 62 + Math.random() * 44,
+                    drift: -8 + Math.random() * 16,
+                    phase: Math.random() * Math.PI * 2,
+                    alpha: layer === 0 ? 0.55 : layer === 1 ? 0.8 : 0.95,
+                    rot: Math.random() * Math.PI * 2, rotv: -1 + Math.random() * 2
+                });
+            }
+
+            // ---------- loop ----------
+            function frameElems() {
+                const geoms = [];
+                for (const entry of elems.values()) {
+                    const geom = elemGeom(entry);
+                    if (!geom) continue;
+                    syncElemSurface(entry, geom);
+                    geoms.push([entry, geom]);
+                }
+                return geoms;
+            }
+
+            function drawGlints(now) {
+                const S = ground[2];
+                if (!S || S.n < 4) return;
+                for (const g of glints) {
+                    const t = now / g.period + g.phase;
+                    const k = Math.floor(t / (Math.PI * 2));
+                    if (k !== g.k) {
+                        g.k = k;
+                        for (let tries = 0; tries < 8; tries += 1) {
+                            g.col = 1 + ((Math.random() * (S.n - 2)) | 0);
+                            if (S.h[g.col] > 6) break;
+                        }
+                    }
+                    const a = Math.pow(Math.max(0, Math.sin(t)), 14);
+                    if (a < 0.05 || S.h[g.col] < 6) continue;
+                    const x = g.col * S.colW, y = height - S.h[g.col] - 1;
+                    context.strokeStyle = `rgba(255,255,255,${a})`;
+                    context.lineWidth = 1.2;
+                    const s = 3 + 4 * a;
                     context.beginPath();
-                    context.moveTo(left, y + 5);
-                    context.quadraticCurveTo(left + (right - left) * 0.22, y - target.depth, (left + right) / 2, y + 1);
-                    context.quadraticCurveTo(right - (right - left) * 0.18, y - target.depth * 0.8, right, y + 5);
-                    context.closePath();
-                    context.fill();
-                    context.globalAlpha = 1;
-                }
-                if (clearing && progress >= 1) {
-                    targets.forEach(target => { target.depth = 0; });
-                    clearStarted = 0;
+                    context.moveTo(x - s, y); context.lineTo(x + s, y);
+                    context.moveTo(x, y - s); context.lineTo(x, y + s);
+                    context.stroke();
                 }
             }
 
-            function drawStatic() {
-                if (!effect || !context) return;
+            function renderStatic() {
+                if (!effect) return;
+                if (!reducedMotion.matches && frame) return;
+                const geoms = frameElems();
                 context.clearRect(0, 0, width, height);
                 if (reducedMotion.matches) {
-                    context.fillStyle = "rgba(244, 248, 255, .72)";
+                    context.fillStyle = "rgba(244,248,255,.72)";
                     for (let index = 0; index < 36; index += 1) {
                         const x = ((index * 127 + 31) % 997) / 997 * width;
-                        const y = ((index * 193 + 17) % 991) / 991 * height;
+                        const y = ((index * 193 + 17) % 991) / 991 * height * 0.7;
                         context.beginPath();
                         context.arc(x, y, index % 4 === 0 ? 2 : 1.3, 0, Math.PI * 2);
                         context.fill();
                     }
                 }
-                drawBanks(performance.now());
+                for (const [entry, geom] of geoms) drawElemPile(entry, geom, performance.now());
+                drawGround();
             }
 
             function animate(now) {
                 if (!effect || reducedMotion.matches) return;
                 const delta = Math.min((now - (lastFrame || now)) / 1000, 0.05);
                 lastFrame = now;
-                context.clearRect(0, 0, width, height);
-                if (now - lastSpawn > 70 && flakes.length < 110) {
-                    flakes.push({
-                        x: Math.random() * width,
-                        y: -4,
-                        radius: 1 + Math.random() * 2,
-                        speed: 48 + Math.random() * 72,
-                        drift: -14 + Math.random() * 28,
-                        phase: Math.random() * Math.PI * 2
-                    });
-                    lastSpawn = now;
+                const clearing = clearStarted > 0;
+
+                // tempo de neve acumulada (a meta das montanhas sobe devagar até +35%)
+                age += delta;
+                const nextScale = 1 + 0.35 * clamp(age / 10800, 0, 1);
+                if (Math.abs(nextScale - ageScale) > 0.004) {
+                    ageScale = nextScale;
+                    ground.forEach((S, k) => applyScale(S, LAYERS[k].heightFrac * height, ageScale));
+                    for (const entry of elems.values()) if (entry.S) applyScale(entry.S, entry.def.maxDepth, ageScale);
                 }
 
-                const targetBounds = bounds();
-                context.fillStyle = "rgba(244, 248, 255, .86)";
-                for (let index = flakes.length - 1; index >= 0; index -= 1) {
-                    const flake = flakes[index];
-                    flake.y += flake.speed * delta;
-                    flake.x += (flake.drift + Math.sin(now / 500 + flake.phase) * 12) * delta;
-                    context.beginPath();
-                    context.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
-                    context.fill();
+                if (now - lastScan > 600) { ensureElems(); lastScan = now; }
+                const geoms = frameElems();
 
-                    const hit = targetBounds.find(({ target, rect }) =>
-                        clearStarted === 0 && target.depth < 9 &&
-                        flake.x >= rect.left - 8 && flake.x <= rect.right + 8 &&
-                        flake.y >= rect.top && flake.y <= rect.top + 8
-                    );
-                    if (hit) {
-                        hit.target.depth = Math.min(9, hit.target.depth + 0.35);
-                        flakes.splice(index, 1);
-                    } else if (flake.y > height + 10) {
-                        flakes.splice(index, 1);
+                // a neve "disponível" cresce com o tempo; cada floco que pousa deposita um pouco
+                if (!clearing) {
+                    for (const S of ground) S.pool = Math.min(S.maxPool, S.pool + S.rate * delta);
+                    for (const [entry] of geoms) if (entry.S) entry.S.pool = Math.min(entry.S.maxPool, entry.S.pool + entry.S.rate * delta);
+                }
+
+                const target = clamp(Math.round(width * height / 8000), 100, 230);
+                if (now - lastSpawn > 35 && flakes.length < target) { spawn(); lastSpawn = now; }
+
+                context.clearRect(0, 0, width, height);
+                for (const [entry, geom] of geoms) drawElemPile(entry, geom, now);
+
+                const wind = Math.sin(now / 6500) * 16 + Math.sin(now / 1700 + 1) * 7;
+                for (let index = flakes.length - 1; index >= 0; index -= 1) {
+                    const f = flakes[index];
+                    f.y += f.vy * delta;
+                    f.x += (f.drift + wind * (0.3 + f.layer * 0.35) + Math.sin(now / 520 + f.phase) * (6 + f.layer * 4)) * delta;
+                    f.rot += f.rotv * delta;
+
+                    let landed = false;
+                    if (f.x > -60 && f.x < width + 60) {
+                        const S0 = ground[f.layer];
+                        const col = clamp(Math.round(f.x / S0.colW), 0, S0.n - 1);
+                        for (let m = f.layer; m < ground.length && !landed; m += 1) {
+                            if (f.y >= height - ground[m].h[clamp(Math.round(f.x / ground[m].colW), 0, ground[m].n - 1)] - 0.5) {
+                                if (!clearing) landOnGround(f.layer, col);
+                                landed = true;
+                            }
+                        }
+                        if (!landed && f.layer === 2 && !clearing) landed = tryLandOnElements(f, geoms);
+                    } else if (f.x < -60 || f.x > width + 60) landed = true;
+                    if (landed || f.y > height + 12) { flakes.splice(index, 1); continue; }
+
+                    const size = f.r * 2.4;
+                    context.globalAlpha = f.alpha;
+                    if (f.crystal) {
+                        context.save();
+                        context.translate(f.x, f.y);
+                        context.rotate(f.rot);
+                        context.drawImage(crystalSprite, -f.r * 2.6, -f.r * 2.6, f.r * 5.2, f.r * 5.2);
+                        context.restore();
+                    } else {
+                        context.drawImage(f.layer === 0 ? farSprite : softSprite, f.x - size, f.y - size, size * 2, size * 2);
                     }
                 }
-                drawBanks(now);
+                context.globalAlpha = 1;
+                drawGlints(now);
+
+                if (clearing) {
+                    ground.forEach(S => { S.dirty = true; });
+                    if (now - clearStarted >= 1700) {
+                        for (const S of ground) { S.h.fill(0); S.pool = 0; }
+                        for (const entry of elems.values()) if (entry.S) { entry.S.h.fill(0); entry.S.pool = 0; }
+                        clearStarted = 0;
+                        saveState();
+                    }
+                }
+                if (ground.some(S => S.dirty) && now - lastGround > 100) { drawGround(); lastGround = now; }
+                if (now - lastSave > 5000) { saveState(); lastSave = now; }
                 frame = requestAnimationFrame(animate);
             }
 
@@ -935,24 +1471,41 @@
                 lastFrame = 0;
                 if (reducedMotion.matches) {
                     clearStarted = 0;
-                    drawStatic();
+                    renderStatic();
+                } else {
+                    frame = requestAnimationFrame(animate);
                 }
-                else frame = requestAnimationFrame(animate);
             }
 
             function clearSnow() {
                 if (reducedMotion.matches) {
-                    targets.forEach(target => { target.depth = 0; });
-                    drawStatic();
+                    for (const S of ground) S.h.fill(0);
+                    for (const entry of elems.values()) if (entry.S) entry.S.h.fill(0);
+                    saveState();
+                    renderStatic();
                     return;
                 }
                 clearStarted = performance.now();
             }
 
+            let hiddenAt = 0;
+            function onVisibility() {
+                if (document.hidden) { hiddenAt = Date.now(); saveState(); return; }
+                if (hiddenAt && !reducedMotion.matches) {
+                    const away = clamp((Date.now() - hiddenAt) / 1000, 0, MAX_AWAY);
+                    catchUp(away * AWAY_FACTOR);
+                    markDirty();
+                }
+                hiddenAt = 0;
+            }
+
             function cleanup() {
+                saveState();
                 cancelAnimationFrame(frame);
                 window.removeEventListener("resize", resize);
-                window.removeEventListener("scroll", drawStatic, true);
+                window.removeEventListener("scroll", onScroll, true);
+                window.removeEventListener("pagehide", saveState);
+                document.removeEventListener("visibilitychange", onVisibility);
                 reducedMotion.removeEventListener("change", startAnimation);
                 clearButton.removeEventListener("click", clearSnow);
                 if (document.activeElement === clearButton) {
@@ -960,16 +1513,30 @@
                 }
                 clearButton.hidden = true;
                 canvas.remove();
+                groundCanvas.remove();
             }
+
+            function onScroll() { if (reducedMotion.matches) renderStatic(); }
 
             effect = { cleanup };
             clearButton.hidden = false;
             clearButton.addEventListener("click", clearSnow);
             window.addEventListener("resize", resize);
-            window.addEventListener("scroll", drawStatic, true);
+            window.addEventListener("scroll", onScroll, true);
+            window.addEventListener("pagehide", saveState);
+            document.addEventListener("visibilitychange", onVisibility);
             reducedMotion.addEventListener("change", startAnimation);
+
             resize();
+            ensureElems();
+            frameElems();
+            // neve que caiu enquanto a aba/janela estava fechada (primeira vez: já começa com uma camada visível)
+            const away = firstTime ? 300 : clamp((Date.now() - (saved.t || Date.now())) / 1000, 0, MAX_AWAY) * AWAY_FACTOR;
+            if (away > 1 && !reducedMotion.matches || firstTime) catchUp(reducedMotion.matches ? 900 : away);
+            markDirty();
+            lastSave = performance.now();
             startAnimation();
+            if (!reducedMotion.matches) drawGround();
         }
 
         window.saturniumSeasonalEffects = {

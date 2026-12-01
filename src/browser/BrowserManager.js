@@ -62,6 +62,9 @@ class BrowserManager {
                     : tm.tabs.find(t => t.id === tm.lastWebTabId && !t.internal);
                 return tab && tab.view ? tab.view.webContents : null;
             },
+            setChromeExtraHeight: (height) => {
+                if (this.tabManager) this.tabManager.setChromeExtraHeight(height);
+            },
             openExtensionPage: (id, query) => {
                 const file = this.extensions.settingsFile(id);
                 if (!file || !this.tabManager) return;

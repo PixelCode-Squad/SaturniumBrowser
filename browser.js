@@ -221,23 +221,90 @@ function renderBookmarksBar(data) {
     bookmarksBar.appendChild(manage);
 }
 
-function renderBookmarkDecoration(config) {
+// Fio de pisca-pisca: catenárias (arcos) entre "pregos", com lâmpadas penduradas.
+// A altura (30px) precisa bater com LIGHTS_STRIP_HEIGHT em ExtensionHost.js,
+// porque a página web é uma view nativa posicionada logo abaixo do cromo.
+let bookmarkDecorationConfig = null;
+let bookmarkDecorationWidth = 0;
+
+function drawBookmarkDecoration() {
     const decoration = document.getElementById("bookmark-decoration");
     decoration.replaceChildren();
-    const enabled = config && config.enabled === true;
+    const config = bookmarkDecorationConfig;
+    const enabled = !!config && config.enabled === true;
     decoration.classList.toggle("visible", enabled);
     decoration.classList.toggle("colorful", enabled && config.mode === "colorful");
     if (!enabled) return;
 
-    const wire = document.createElement("span");
-    wire.className = "bookmark-decoration-wire";
-    decoration.appendChild(wire);
-    for (let index = 0; index < 24; index += 1) {
-        const light = document.createElement("span");
-        light.className = "bookmark-light";
-        decoration.appendChild(light);
+    const width = decoration.clientWidth;
+    bookmarkDecorationWidth = width;
+    if (!width) return;
+
+    const NS = "http://www.w3.org/2000/svg";
+    const top = 3;
+    const droop = 10;
+    const segments = Math.max(3, Math.round(width / 96));
+    const segmentWidth = width / segments;
+
+    let path = `M0 ${top}`;
+    for (let s = 0; s < segments; s += 1) {
+        const x0 = s * segmentWidth;
+        path += ` Q${(x0 + segmentWidth / 2).toFixed(1)} ${top + droop * 2} ${(x0 + segmentWidth).toFixed(1)} ${top}`;
+    }
+
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "bookmark-decoration-wire");
+    svg.setAttribute("width", width);
+    svg.setAttribute("height", 30);
+    svg.setAttribute("viewBox", `0 0 ${width} 30`);
+    const wire = document.createElementNS(NS, "path");
+    wire.setAttribute("d", path);
+    svg.appendChild(wire);
+    for (let s = 0; s <= segments; s += 1) {
+        const nail = document.createElementNS(NS, "circle");
+        nail.setAttribute("cx", (s * segmentWidth).toFixed(1));
+        nail.setAttribute("cy", top);
+        nail.setAttribute("r", 2);
+        svg.appendChild(nail);
+    }
+    decoration.appendChild(svg);
+
+    let index = 0;
+    for (let s = 0; s < segments; s += 1) {
+        const x0 = s * segmentWidth;
+        const cx = x0 + segmentWidth / 2;
+        const x1 = x0 + segmentWidth;
+        for (const t of [1 / 6, 3 / 6, 5 / 6]) {
+            const u = 1 - t;
+            const x = u * u * x0 + 2 * u * t * cx + t * t * x1;
+            const y = u * u * top + 2 * u * t * (top + droop * 2) + t * t * top;
+            const dx = 2 * u * (cx - x0) + 2 * t * (x1 - cx);
+            const dy = 2 * u * (top + droop * 2 - top) + 2 * t * (top - (top + droop * 2));
+            const tilt = Math.atan2(dy, dx) * 180 / Math.PI;
+            const light = document.createElement("span");
+            light.className = `bookmark-light c${index % 5}`;
+            light.style.left = `${x.toFixed(1)}px`;
+            light.style.top = `${(y - 1).toFixed(1)}px`;
+            light.style.setProperty("--tilt", `${(tilt * 0.55).toFixed(1)}deg`);
+            light.style.setProperty("--delay", `${(-((index * 0.37) % 2.4)).toFixed(2)}s`);
+            decoration.appendChild(light);
+            index += 1;
+        }
     }
 }
+
+function renderBookmarkDecoration(config) {
+    bookmarkDecorationConfig = config;
+    drawBookmarkDecoration();
+}
+
+new ResizeObserver(() => {
+    const decoration = document.getElementById("bookmark-decoration");
+    if (bookmarkDecorationConfig && bookmarkDecorationConfig.enabled === true &&
+        decoration.clientWidth !== bookmarkDecorationWidth) {
+        drawBookmarkDecoration();
+    }
+}).observe(document.getElementById("bookmark-decoration"));
 
 window.browserAPI.onBookmarkDecoration(renderBookmarkDecoration);
 
