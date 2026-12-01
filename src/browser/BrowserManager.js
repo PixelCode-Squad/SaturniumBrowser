@@ -249,9 +249,9 @@ class BrowserManager {
     // INICIALIZAÇÃO
     // =====================================
 
-    initialize() {
+    async initialize() {
 
-        this.extensions.initialize();
+        await this.extensions.initialize();
 
         this.tabManager.createTab();
 

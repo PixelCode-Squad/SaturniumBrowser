@@ -6,7 +6,7 @@
 
 <div align="center">
 
-![Version](https://img.shields.io/badge/version-1.3.8-7C5CFF?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.3.9-7C5CFF?style=for-the-badge)
 ![Electron](https://img.shields.io/badge/Electron-44.1.0-47848F?style=for-the-badge&logo=electron&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white)
@@ -23,6 +23,8 @@ O **SaturniumBrowser** é um navegador desktop desenvolvido utilizando Electron 
 O projeto reúne navegação por abas, gerenciamento de histórico e downloads, pesquisa na web, verificações de segurança, extensões próprias e um assistente de inteligência artificial configurável.
 
 O objetivo é desenvolver um navegador independente, com funcionalidades integradas e possibilidade de expansão por meio de extensões.
+
+As extensões oficiais são mantidas no repositório [SaturniumBrowser-Extensions](https://github.com/PixelCode-Squad/SaturniumBrowser-Extensions) e verificadas pelo navegador ao iniciar. Atualizações de extensões não exigem uma nova versão do navegador; elas ficam disponíveis após a publicação no repositório e são aplicadas na próxima inicialização.
 
 ## ✨ Funcionalidades
 

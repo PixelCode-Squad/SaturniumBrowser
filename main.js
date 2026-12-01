@@ -108,7 +108,7 @@ function createWindow() {
 
     win.webContents.once(
         "did-finish-load",
-        () => {
+        async () => {
 
             browserManager =
                 new BrowserManager(win);
@@ -119,9 +119,12 @@ function createWindow() {
             }
 
 
-            browserManager.initialize();
+            try {
+                await browserManager.initialize();
+            } catch (error) {
+                console.error("[Browser] Falha ao inicializar:", error);
+            }
             notifyBookmarksChanged();
-
         }
     );
 

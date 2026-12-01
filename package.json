@@ -1,6 +1,6 @@
 {
     "name": "saturniumbrowser",
-    "version": "1.3.8",
+    "version": "1.3.9",
     "description": "Navegador personalizado SaturniumBrowser",
     "main": "main.js",
     "scripts": {
@@ -8,7 +8,8 @@
         "build": "electron-builder --win --publish never",
         "release": "npm run build",
         "check:metadata": "node scripts/check-metadata.js",
-        "prepare:signed-release": "node scripts/prepare-signed-release.js"
+        "prepare:signed-release": "node scripts/prepare-signed-release.js",
+        "test:extensions": "node --test tests/extension-repository.test.js"
     },
     "keywords": [],
     "author": "Jefferson Passarelli Santos",

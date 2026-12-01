@@ -4,12 +4,14 @@ const { app } = require("electron");
 const ExtensionStorage = require("./ExtensionStorage");
 const ExtensionLoader = require("./ExtensionLoader");
 const ExtensionHost = require("./ExtensionHost");
+const ExtensionRepository = require("./ExtensionRepository");
 
 class ExtensionManager {
     constructor({ getWindow, getInternalContents, getWebContents, getActiveWebContents, openExtensionPage } = {}) {
         this.root = path.join(app.getPath("userData"), "extensions");
         this.statePath = path.join(this.root, "state.json");
         this.storage = new ExtensionStorage(path.join(this.root, "storage"));
+        this.repository = new ExtensionRepository({ root: this.root });
         this.host = new ExtensionHost({
             getWindow: getWindow || (() => null),
             getInternalContents: getInternalContents || (() => []),
@@ -39,21 +41,33 @@ class ExtensionManager {
 
     // ---------- ciclo de vida ----------
 
-    initialize() {
+    async initialize() {
+        try {
+            await this.repository.sync();
+        } catch (error) {
+            console.warn("[Extensions] Não foi possível consultar atualizações:", error.message);
+        }
+
         this.extensions.clear();
         const saved = this.loadState();
-        const official = path.join(__dirname, "..", "..", "extensions", "official");
-        if (!fs.existsSync(official)) return;
-        for (const dir of fs.readdirSync(official, { withFileTypes: true })) {
-            if (!dir.isDirectory()) continue;
-            try {
-                const ext = this.loader.load(path.join(official, dir.name));
-                const enabled = saved[ext.manifest.id] ? saved[ext.manifest.id].enabled !== false : true;
-                const record = { ...ext, enabled: false, instance: null, source: "official" };
-                this.extensions.set(ext.manifest.id, record);
-                if (enabled) this.activate(record);
-            } catch (error) {
-                console.error(`[Extensions] Falha ao carregar ${dir.name}:`, error.message);
+        const installed = this.repository.installedRoot;
+        const bundled = path.join(__dirname, "..", "..", "extensions", "official");
+        const loadedIds = new Set();
+        for (const root of [installed, bundled]) {
+            if (!fs.existsSync(root)) continue;
+            for (const dir of fs.readdirSync(root, { withFileTypes: true })) {
+                if (!dir.isDirectory() || dir.name.startsWith(".")) continue;
+                try {
+                    const ext = this.loader.load(path.join(root, dir.name));
+                    if (loadedIds.has(ext.manifest.id)) continue;
+                    loadedIds.add(ext.manifest.id);
+                    const enabled = saved[ext.manifest.id] ? saved[ext.manifest.id].enabled !== false : true;
+                    const record = { ...ext, enabled: false, instance: null, source: "official" };
+                    this.extensions.set(ext.manifest.id, record);
+                    if (enabled) this.activate(record);
+                } catch (error) {
+                    console.error(`[Extensions] Falha ao carregar ${dir.name}:`, error.message);
+                }
             }
         }
         this.saveState();

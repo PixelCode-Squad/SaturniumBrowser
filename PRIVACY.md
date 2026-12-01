@@ -1,14 +1,15 @@
 # Política de Privacidade — SaturniumBrowser
 
-**Última atualização:** 30 de novembro de 2026  
-**Versão do aplicativo revisada:** 1.3.8
+**Última atualização:** 1 de dezembro de 2026
+
+**Versão do aplicativo revisada:** 1.3.9
 
 Esta política descreve o tratamento de informações identificado no código-fonte do SaturniumBrowser. O navegador é um projeto open source desenvolvido por Jefferson Passarelli Santos (`@Jeffin-PVP`). Esta política deve ser revisada sempre que funcionalidades, provedores ou integrações de rede forem alterados.
 
 ## 1. Resumo
 
 - O histórico, os registros de downloads, as configurações e os dados das extensões são armazenados localmente no computador.
-- O SaturniumBrowser não implementa, no código-fonte revisado da versão 1.3.8, um serviço próprio de conta, sincronização em nuvem, publicidade comportamental ou analytics centralizado.
+- O SaturniumBrowser não implementa, no código-fonte revisado da versão 1.3.9, um serviço próprio de conta, sincronização em nuvem, publicidade comportamental ou analytics centralizado.
 - Algumas funções se conectam a serviços de terceiros. Essas conexões podem transmitir dados técnicos da conexão e os dados necessários para a função solicitada.
 - O conteúdo enviado ao provedor de IA escolhido pelo usuário é transmitido a esse provedor. Provedores locais podem processar as solicitações no próprio computador.
 
@@ -74,6 +75,8 @@ A extensão de dicionário consulta `dictionaryapi.dev` para palavras em inglês
 
 As extensões oficiais possuem permissões declaradas em seus manifests. A extensão Dictionary tem acesso de rede limitado aos hosts declarados no manifesto. A extensão Passwords pode escrever dados na área de transferência e oferecer sugestões de preenchimento em campos de login compatíveis quando o cofre está desbloqueado. O usuário precisa escolher uma conta antes de os dados serem preenchidos, e o domínio deve corresponder ao cadastro. O navegador não envia o formulário automaticamente. A área de transferência é um recurso do sistema operacional e pode ser acessível a outros aplicativos em execução.
 
+Na inicialização, o navegador consulta o catálogo público de extensões oficiais no GitHub e baixa arquivos quando há uma atualização. Essas solicitações HTTPS podem transmitir ao GitHub dados técnicos da conexão e os caminhos dos arquivos solicitados. O catálogo e os arquivos são verificados por hash antes da instalação. Dados de navegação, configurações e armazenamento das extensões não são enviados por esse mecanismo; os arquivos baixados ficam no diretório local de dados do aplicativo. Se a consulta falhar, o navegador usa as extensões já instaladas ou incluídas no aplicativo.
+
 O sistema de Desempenho funciona inteiramente no computador: mede o uso de memória e CPU dos processos do próprio navegador, não envia nenhum dado a serviços externos e guarda apenas suas preferências (limites e opções) em `performance.json`. Títulos e endereços das abas aparecem na página de desempenho somente para você e não são gravados. Uma aba suspensa mantém título, ícone e histórico de navegação em memória até ser reativada ou fechada.
 
 A extensão AdBlock funciona inteiramente no computador: ela não faz requisições de rede próprias e não envia dados a nenhum serviço. As listas de domínios ficam dentro do aplicativo. Os sites liberados, os domínios personalizados e o contador total de bloqueios ficam no armazenamento local da extensão. Os domínios mais bloqueados da sessão são mantidos apenas em memória.
@@ -130,7 +133,7 @@ As políticas abaixo pertencem aos respectivos operadores e podem mudar independ
 - Groq: <https://groq.com/privacy-policy>
 - Google/Gemini e YouTube: <https://policies.google.com/privacy>
 - Wikimedia/Wiktionary: <https://foundation.wikimedia.org/wiki/Policy:Privacy_policy>
-- GitHub (atualizações e releases): <https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement>
+- GitHub (atualizações do aplicativo, catálogo e arquivos de extensões): <https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement>
 - Dictionary API: <https://dictionaryapi.dev/>
 
 URLhaus e OpenPhish são utilizados para baixar feeds públicos de segurança. Consulte os próprios sites para informações atuais sobre seus serviços: <https://urlhaus.abuse.ch/> e <https://openphish.com/>.
