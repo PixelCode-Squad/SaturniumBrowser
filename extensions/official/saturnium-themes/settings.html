@@ -25,6 +25,9 @@ button.act:hover{background:#1c2446}
 button.danger{border-color:#5c2a38}
 .msg{color:#ff9aa8;font-size:13px;margin-top:10px;min-height:18px}
 .muted{color:#8791b5;font-size:13px}
+.seasonal-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}
+.seasonal-row label{display:flex;align-items:center;gap:9px;min-height:40px}
+.seasonal-row select{min-height:38px;padding:0 10px;border:1px solid #2d3563;border-radius:9px;background:#141a33;color:#eef2ff;font:inherit}
 </style>
 </head>
 <body>
@@ -47,6 +50,20 @@ button.danger{border-color:#5c2a38}
     <button id="pick" class="act">Escolher imagem…</button>
     <button id="wall-none" class="act">Sem papel de parede</button>
     <span id="custom-flag" class="muted"></span>
+  </div>
+
+  <h2>Modo de Natal</h2>
+  <div class="seasonal-row">
+    <label><input id="snow-enabled" type="checkbox"> Neve na nova aba</label>
+  </div>
+  <div class="seasonal-row">
+    <label><input id="lights-enabled" type="checkbox"> Pisca-piscas na barra de favoritos</label>
+    <label for="lights-mode">Animação
+      <select id="lights-mode">
+        <option value="static">Estático</option>
+        <option value="colorful">Colorido animado</option>
+      </select>
+    </label>
   </div>
   <div id="msg" class="msg"></div>
 
@@ -72,11 +89,14 @@ function render(){
        <div class="name">${esc(w.name)}</div></button>`).join("");
   document.getElementById("custom-flag").textContent = state.hasCustomImage ? "Imagem personalizada em uso" : "";
   if (state.accent) document.getElementById("accent").value = state.accent;
+  document.getElementById("snow-enabled").checked = state.snowEnabled;
+  document.getElementById("lights-enabled").checked = state.lightsEnabled;
+  document.getElementById("lights-mode").value = state.lightsMode;
 }
 
 async function run(method, arg){
   try { say(""); state = await call(method, arg); render(); }
-  catch (e) { say((e && e.message || "Erro").replace(/^Error invoking remote method '[^']*': (Error: )?/, "")); }
+  catch (e) { if (state) render(); say((e && e.message || "Erro").replace(/^Error invoking remote method '[^']*': (Error: )?/, "")); }
 }
 
 document.getElementById("themes").addEventListener("click", e => {
@@ -89,6 +109,9 @@ document.getElementById("accent").addEventListener("change", e => run("setAccent
 document.getElementById("accent-reset").addEventListener("click", () => run("setAccent", null));
 document.getElementById("pick").addEventListener("click", () => run("pickWallpaper"));
 document.getElementById("wall-none").addEventListener("click", () => run("setWallpaper", null));
+document.getElementById("snow-enabled").addEventListener("change", e => run("setSnow", e.target.checked));
+document.getElementById("lights-enabled").addEventListener("change", e => run("setLights", e.target.checked));
+document.getElementById("lights-mode").addEventListener("change", e => run("setLightsMode", e.target.value));
 document.getElementById("reset").addEventListener("click", () => run("reset"));
 
 run("getState");

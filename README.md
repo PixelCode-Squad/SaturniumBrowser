@@ -6,7 +6,7 @@
 
 <div align="center">
 
-![Version](https://img.shields.io/badge/version-1.3.9-7C5CFF?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.4.0-7C5CFF?style=for-the-badge)
 ![Electron](https://img.shields.io/badge/Electron-44.1.0-47848F?style=for-the-badge&logo=electron&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white)
@@ -155,8 +155,11 @@ As extensões oficiais identificadas no código são:
 | 🔐 Passwords | Cofre de senhas e sugestões de preenchimento de login |
 | 🔍 Zoom | Configurações de zoom por domínio |
 | 💻 Code | Editor de código integrado para abrir pastas, editar arquivos e organizar projetos |
+| 🎨 Themes | Temas, cores, papel de parede, neve na nova aba e luzes na barra de favoritos |
 
 As extensões utilizam manifests e uma API interna de permissões.
+
+O Saturnium Themes controla os efeitos de Natal com `api.newtabEffects.setSnow({ enabled })` (`clearSnow()`) e `api.bookmarkDecoration.setLights({ enabled, mode: "static" | "colorful" })` (`clearLights()`). As permissões `newtab.effects` e `bookmarks.decorate` são independentes; o navegador valida as opções e renderiza efeitos fixos, sem aceitar JavaScript ou CSS da extensão.
 
 #### Saturnium Passwords
 

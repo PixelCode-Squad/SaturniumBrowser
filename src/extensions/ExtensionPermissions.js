@@ -4,6 +4,8 @@ class ExtensionPermissions {
         "filesystem.readwrite",
         "theme.apply",
         "newtab.wallpaper",
+        "newtab.effects",
+        "bookmarks.decorate",
         "sounds.play",
         "cursor.change",
         "tabs.read",

@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 1,
+  "extensions": [
+    {
+      "id": "saturnium.adblock",
+      "directory": "saturnium-adblock",
+      "version": "1.0.0",
+      "files": [
+        {
+          "path": "extension.js",
+          "sha256": "a828e75ca4508c5d9ae87cfe734577e69741fed738db900f1183f5ddfdbae8f5"
+        },
+        {
+          "path": "filters/ads.txt",
+          "sha256": "36219e40110d86043447590bc88fb434d4b9e63d35a873227918b9f695e5515a"
+        },
+        {
+          "path": "filters/trackers.txt",
+          "sha256": "abf89cb2b0d137450c90e3339c966b494e925029632828e016f60e86a14069a8"
+        },
+        {
+          "path": "manifest.json",
+          "sha256": "74305e0f9eab438af142111a8419934d21c237633785eae819837720f04d5a58"
+        },
+        {
+          "path": "settings.html",
+          "sha256": "6944cd18d5f4c19893b58a1f1ae3004a5bdc4d51f47f7f516b697de35c51606d"
+        }
+      ]
+    },
+    {
+      "id": "saturnium.code",
+      "directory": "saturnium-code",
+      "version": "1.0.0",
+      "files": [
+        {
+          "path": "extension.js",
+          "sha256": "e9c6c783eea553a5f7cc598ed5656c4662ca6a119f0f296f89d0e490f6d25edf"
+        },
+        {
+          "path": "manifest.json",
+          "sha256": "1495f3d290bc162434eaff971d90a90475c9df12eebf7d267d698ac4ff8e4726"
+        },
+        {
+          "path": "settings.html",
+          "sha256": "2874f8382ec1a3bfdca4a335866f45cd5f0cf6d8dbcb24041e3488e27015f1a3"
+        }
+      ]
+    },
+    {
+      "id": "saturnium.darkpages",
+      "directory": "saturnium-darkpages",
+      "version": "1.0.0",
+      "files": [
+        {
+          "path": "extension.js",
+          "sha256": "1764fe4ad8f2300e26ccb86d6d9ef2dbd775cca2201347487da6dd0f4a8b0c98"
+        },
+        {
+          "path": "manifest.json",
+          "sha256": "6ade085b7708164f04f1d53b7e605d8fe423933702deac7d5cd60a4dbc006d25"
+        },
+        {
+          "path": "settings.html",
+          "sha256": "27a7a17c31903fbfc522086bd0b6f9a5f57c76099b0ce5d095381816357fa407"
+        }
+      ]
+    },
+    {
+      "id": "saturnium.dictionary",
+      "directory": "saturnium-dictionary",
+      "version": "1.0.0",
+      "files": [
+        {
+          "path": "extension.js",
+          "sha256": "14767541da4facc2b35f4a429ae2909a9bd2d5a1e37df0d0b3618f443c4f8a1e"
+        },
+        {
+          "path": "manifest.json",
+          "sha256": "1b4e825da2c08c07a69dfea54f391dafb46ac836c979a9aec22cb73e9319f8de"
+        },
+        {
+          "path": "parse.js",
+          "sha256": "2f4c95caf440d8addeca5941b8d02c61ac0890c14b3678dd9908eea29865aff8"
+        },
+        {
+          "path": "settings.html",
+          "sha256": "f8bad661c7bfc4f33c32ff2a72ff23ed9392597d3948293590dc7d0abe8c6c89"
+        }
+      ]
+    },
+    {
+      "id": "saturnium.miniplayer",
+      "directory": "saturnium-miniplayer",
+      "version": "1.0.0",
+      "files": [
+        {
+          "path": "extension.js",
+          "sha256": "02e7b2c4b211b25369d3c3696cc936b690dac9f7d73c52391b06961d75b55a81"
+        },
+        {
+          "path": "manifest.json",
+          "sha256": "3dfc7b45b2eb1a27d309b0cdd49af669c458d13cfedc7fd52dffcec0a6785858"
+        },
+        {
+          "path": "settings.html",
+          "sha256": "e6281cd36bf4a698d09f451d0123991712ce71a9c0b4adbb9857ff0709b89963"
+        }
+      ]
+    },
+    {
+      "id": "saturnium.notes",
+      "directory": "saturnium-notes",
+      "version": "1.0.0",
+      "files": [
+        {
+          "path": "extension.js",
+          "sha256": "28abd29d521c9b95d99857d1abc6aea2f4933c8ef90b4364e47655607d6eda4b"
+        },
+        {
+          "path": "manifest.json",
+          "sha256": "56c112908198f4db7459eebe3a66a8714c090995b7bd7fd229d70a9579f5fa8e"
+        },
+        {
+          "path": "settings.html",
+          "sha256": "3cf05f29d18e44e51ba889128681be15da009d1b8b276db327d3cbd96c0153e6"
+        }
+      ]
+    },
+    {
+      "id": "saturnium.passwords",
+      "directory": "saturnium-passwords",
+      "version": "1.0.0",
+      "files": [
+        {
+          "path": "extension.js",
+          "sha256": "b013b82b6a9f98418d862a45d28c6f0735d99df8c936d35210b83a9b6782d75d"
+        },
+        {
+          "path": "manifest.json",
+          "sha256": "b99d85dd48b8fe14501feb4faa94ab8a2a322398c504bef40d7a2b07da52653f"
+        },
+        {
+          "path": "settings.html",
+          "sha256": "391673c7a1f0785e2e1d9b76d7bbeaafde7f51b55bdd32c5f0b33649c5a822a4"
+        },
+        {
+          "path": "vault.js",
+          "sha256": "38d416f15294173f2a659e37fdc3e3bfaac97c0b724d6bfde2a5cb37ca0a6073"
+        }
+      ]
+    },
+    {
+      "id": "saturnium.themes",
+      "directory": "saturnium-themes",
+      "version": "1.2.0",
+      "files": [
+        {
+          "path": "extension.js",
+          "sha256": "b96bdd38531f80b602d7f2f279e53e7d0cef818d2257c3fe0dcf5108d2395e9b"
+        },
+        {
+          "path": "manifest.json",
+          "sha256": "c6a2031ec40e6f3c04dd4b0baa2b76243438aeefb99e486536899f325ed83df7"
+        },
+        {
+          "path": "settings.html",
+          "sha256": "421be6cb571918295dd5561d6db62b396478522b577115ba6e2501d6792f7ac9"
+        }
+      ]
+    },
+    {
+      "id": "saturnium.zoom",
+      "directory": "saturnium-zoom",
+      "version": "1.0.0",
+      "files": [
+        {
+          "path": "extension.js",
+          "sha256": "7ace4adbbfe33056d31ae7232ea01b07c7466b0c4d495bee6585392436230c12"
+        },
+        {
+          "path": "manifest.json",
+          "sha256": "9019564e912dc5783efe7e3deb623e146de44b7534ab49dc90327a726b84228d"
+        },
+        {
+          "path": "settings.html",
+          "sha256": "5fecc3de603ed7cb3c1285b68021c1b0255de8d28811d2e955da3866f98bac31"
+        }
+      ]
+    }
+  ]
+}

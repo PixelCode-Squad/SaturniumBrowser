@@ -172,6 +172,9 @@ contextBridge.exposeInMainWorld(
         onBookmarksUpdated: (callback) =>
             ipcRenderer.on("bookmarks-updated", callback),
 
+        onBookmarkDecoration: (callback) =>
+            ipcRenderer.on("extensions-bookmark-decoration", (event, config) => callback(config)),
+
 
         // ==========================================
         // FIXAR ABA / REABRIR ABA FECHADA

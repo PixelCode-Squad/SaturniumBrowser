@@ -131,5 +131,23 @@ class ExtensionAPI {
             pickImage: () => this.host.pickImage()
         };
     }
+
+    // Permissão: newtab.effects (opções visuais fixas controladas pelo host)
+    get newtabEffects() {
+        this.require("newtab.effects");
+        return {
+            setSnow: config => this.host.setSnow(this.id, config),
+            clearSnow: () => this.host.clearSnow(this.id)
+        };
+    }
+
+    // Permissão: bookmarks.decorate (decoração fixa da barra de favoritos)
+    get bookmarkDecoration() {
+        this.require("bookmarks.decorate");
+        return {
+            setLights: config => this.host.setBookmarkDecoration(this.id, config),
+            clearLights: () => this.host.clearBookmarkDecoration(this.id)
+        };
+    }
 }
 module.exports = ExtensionAPI;

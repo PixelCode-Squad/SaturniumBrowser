@@ -50,7 +50,15 @@ const WALLPAPERS = {
     ember: { name: "Brasa", type: "gradient", angle: 135, colors: ["#1f1c18", "#8e2c0f"] }
 };
 
-const DEFAULT_STATE = { themeId: "saturnium", accent: null, wallpaperId: null, wallpaperImage: null };
+const DEFAULT_STATE = {
+    themeId: "saturnium",
+    accent: null,
+    wallpaperId: null,
+    wallpaperImage: null,
+    snowEnabled: false,
+    lightsEnabled: false,
+    lightsMode: "static"
+};
 
 module.exports = {
     activate(api) {
@@ -58,6 +66,9 @@ module.exports = {
         let state = { ...DEFAULT_STATE, ...store.get() };
         if (!THEMES[state.themeId]) state.themeId = "saturnium";
         if (state.wallpaperId && !WALLPAPERS[state.wallpaperId]) state.wallpaperId = null;
+        if (typeof state.snowEnabled !== "boolean") state.snowEnabled = false;
+        if (typeof state.lightsEnabled !== "boolean") state.lightsEnabled = false;
+        if (!["static", "colorful"].includes(state.lightsMode)) state.lightsMode = "static";
 
         function apply() {
             const vars = { ...THEMES[state.themeId].vars };
@@ -72,6 +83,12 @@ module.exports = {
             } else {
                 api.newtab.clearWallpaper();
             }
+
+            api.newtabEffects.setSnow({ enabled: state.snowEnabled });
+            api.bookmarkDecoration.setLights({
+                enabled: state.lightsEnabled,
+                mode: state.lightsMode
+            });
         }
 
         function save() { store.set(state); }
@@ -82,6 +99,9 @@ module.exports = {
                 accent: state.accent,
                 wallpaperId: state.wallpaperId,
                 hasCustomImage: !!state.wallpaperImage,
+                snowEnabled: state.snowEnabled,
+                lightsEnabled: state.lightsEnabled,
+                lightsMode: state.lightsMode,
                 themes: Object.entries(THEMES).map(([id, t]) => ({
                     id, name: t.name,
                     colors: [t.vars["chrome-bg"] || "#181818", t.vars["tab-active"] || "#171b29", t.vars.accent || "#7c5cff"]
@@ -106,6 +126,18 @@ module.exports = {
                 setWallpaper: id => {
                     if (id !== null && !WALLPAPERS[id]) throw new Error("Wallpaper inválido.");
                     state.wallpaperId = id; state.wallpaperImage = null; apply(); save(); return publicState();
+                },
+                setSnow: enabled => {
+                    if (typeof enabled !== "boolean") throw new Error("Opção de neve inválida.");
+                    state.snowEnabled = enabled; apply(); save(); return publicState();
+                },
+                setLights: enabled => {
+                    if (typeof enabled !== "boolean") throw new Error("Opção de luzes inválida.");
+                    state.lightsEnabled = enabled; apply(); save(); return publicState();
+                },
+                setLightsMode: mode => {
+                    if (!["static", "colorful"].includes(mode)) throw new Error("Modo das luzes inválido.");
+                    state.lightsMode = mode; apply(); save(); return publicState();
                 },
                 pickWallpaper: async () => {
                     const dataUrl = await api.newtab.pickImage();

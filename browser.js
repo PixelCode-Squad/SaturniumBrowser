@@ -221,6 +221,26 @@ function renderBookmarksBar(data) {
     bookmarksBar.appendChild(manage);
 }
 
+function renderBookmarkDecoration(config) {
+    const decoration = document.getElementById("bookmark-decoration");
+    decoration.replaceChildren();
+    const enabled = config && config.enabled === true;
+    decoration.classList.toggle("visible", enabled);
+    decoration.classList.toggle("colorful", enabled && config.mode === "colorful");
+    if (!enabled) return;
+
+    const wire = document.createElement("span");
+    wire.className = "bookmark-decoration-wire";
+    decoration.appendChild(wire);
+    for (let index = 0; index < 24; index += 1) {
+        const light = document.createElement("span");
+        light.className = "bookmark-light";
+        decoration.appendChild(light);
+    }
+}
+
+window.browserAPI.onBookmarkDecoration(renderBookmarkDecoration);
+
 async function refreshBookmarksBar() {
     try {
         renderBookmarksBar(await window.browserAPI.getBookmarks());

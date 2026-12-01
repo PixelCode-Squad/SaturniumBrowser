@@ -117,6 +117,38 @@ class ExtensionHost {
         this.refreshAll();
     }
 
+    setSnow(id, config) {
+        if (!config || typeof config !== "object" || Array.isArray(config) ||
+            Object.keys(config).length !== 1 || typeof config.enabled !== "boolean") {
+            throw new Error("Configuração de neve inválida.");
+        }
+        this.entry(id).snow = { enabled: config.enabled };
+        this.refreshSeasonalEffects();
+    }
+
+    clearSnow(id) {
+        this.entry(id).snow = { enabled: false };
+        this.refreshSeasonalEffects();
+    }
+
+    setBookmarkDecoration(id, config) {
+        if (!config || typeof config !== "object" || Array.isArray(config) ||
+            Object.keys(config).length !== 2 || typeof config.enabled !== "boolean" ||
+            !["static", "colorful"].includes(config.mode)) {
+            throw new Error("Configuração das luzes inválida.");
+        }
+        this.entry(id).bookmarkDecoration = {
+            enabled: config.enabled,
+            mode: config.mode
+        };
+        this.refreshSeasonalEffects();
+    }
+
+    clearBookmarkDecoration(id) {
+        this.entry(id).bookmarkDecoration = null;
+        this.refreshSeasonalEffects();
+    }
+
     setPageStyle(id, config) {
         const entry = this.entry(id);
         if (!config || typeof config !== "object" || !PAGE_PRESETS[config.preset]) {
@@ -457,7 +489,8 @@ class ExtensionHost {
     entry(id) {
         if (!this.contributions.has(id)) {
             this.contributions.set(id, {
-                vars: {}, wallpaper: null, pageStyle: null, zoom: null, pip: null, blocker: null, contextItems: []
+                vars: {}, wallpaper: null, snow: null, bookmarkDecoration: null,
+                pageStyle: null, zoom: null, pip: null, blocker: null, contextItems: []
             });
         }
         return this.contributions.get(id);
@@ -713,6 +746,7 @@ class ExtensionHost {
     // Chamado quando uma página interna termina de carregar.
     applyTo(webContents) {
         this.cssKeys.delete(webContents); // navegação descarta o CSS antigo
+        this.applySnowTo(webContents);
         return this.inject(webContents, this.buildCSS({ includeWallpaper: true }));
     }
 
@@ -723,7 +757,42 @@ class ExtensionHost {
         }
         for (const wc of this.getInternalContents()) {
             this.inject(wc, this.buildCSS({ includeWallpaper: true }));
+            this.applySnowTo(wc);
         }
+        this.refreshBookmarkDecoration();
+    }
+
+    mergedSeasonalOptions() {
+        let snowEnabled = false;
+        let lights = { enabled: false, mode: "static" };
+        for (const contribution of this.contributions.values()) {
+            if (contribution.snow) snowEnabled = contribution.snow.enabled;
+            if (contribution.bookmarkDecoration) lights = contribution.bookmarkDecoration;
+        }
+        return { snowEnabled, lights };
+    }
+
+    refreshSeasonalEffects() {
+        for (const wc of this.getInternalContents()) this.applySnowTo(wc);
+        this.refreshBookmarkDecoration();
+    }
+
+    applySnowTo(webContents) {
+        if (!webContents || webContents.isDestroyed()) return;
+        let url;
+        try { url = new URL(webContents.getURL()); } catch { return; }
+        if (url.protocol !== "saturnium:" || url.hostname !== "newtab") return;
+        const { snowEnabled } = this.mergedSeasonalOptions();
+        const script = `window.saturniumSeasonalEffects?.setSnow(${JSON.stringify(snowEnabled)});`;
+        webContents.executeJavaScript(script).catch(error => {
+            console.error("[Extensions] Não foi possível atualizar a neve:", error.message);
+        });
+    }
+
+    refreshBookmarkDecoration() {
+        const win = this.getWindow();
+        if (!win || win.isDestroyed()) return;
+        win.webContents.send("extensions-bookmark-decoration", this.mergedSeasonalOptions().lights);
     }
 }
 

@@ -39,7 +39,8 @@ body {
 body.fullscreen .topbar,
 body.fullscreen .tabs-bar,
 body.fullscreen .toolbar,
-body.fullscreen .bookmarks-bar {
+body.fullscreen .bookmarks-bar,
+body.fullscreen .bookmark-decoration {
     display: none;
 }
 
@@ -228,6 +229,67 @@ body.fullscreen .bookmarks-bar {
 
 .bookmarks-bar:empty {
     display: none;
+}
+
+.bookmark-decoration {
+    display: none;
+    position: relative;
+    height: 22px;
+    flex: 0 0 22px;
+    align-items: flex-start;
+    justify-content: space-around;
+    overflow: hidden;
+    padding: 0 18px;
+    background: var(--sb-toolbar-bg);
+}
+
+.bookmark-decoration.visible {
+    display: flex;
+}
+
+.bookmark-decoration-wire {
+    position: absolute;
+    top: 2px;
+    left: 0;
+    width: 100%;
+    height: 10px;
+    border-top: 1px solid #779070;
+    border-radius: 50%;
+}
+
+.bookmark-light {
+    position: relative;
+    z-index: 1;
+    width: 8px;
+    height: 11px;
+    margin-top: 5px;
+    border: 1px solid #fff9;
+    border-radius: 50% 50% 48% 48%;
+    background: #e84848;
+    box-shadow: 0 0 6px currentColor;
+}
+
+.bookmark-light:nth-of-type(3n + 1) { color: #ff5959; background: #ff5959; }
+.bookmark-light:nth-of-type(3n + 2) { color: #75e28a; background: #75e28a; }
+.bookmark-light:nth-of-type(3n) { color: #ffe16a; background: #ffe16a; }
+
+.bookmark-decoration.colorful .bookmark-light {
+    animation: bookmark-light-color 1.8s linear infinite;
+}
+
+.bookmark-decoration.colorful .bookmark-light:nth-of-type(2n) {
+    animation-delay: -.9s;
+}
+
+@keyframes bookmark-light-color {
+    0%, 100% { filter: hue-rotate(0deg) brightness(1); }
+    50% { filter: hue-rotate(180deg) brightness(1.7); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bookmark-decoration.colorful .bookmark-light {
+        animation: none;
+    }
 }
 
 .find-bar {
