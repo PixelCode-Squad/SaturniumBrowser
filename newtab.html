@@ -20,8 +20,9 @@
         body {
             margin: 0;
 
-            width: 100vw;
+            width: 100%;
             min-height: 100vh;
+            overflow-x: hidden;
 
             font-family: Arial, sans-serif;
 
@@ -403,6 +404,26 @@
 
             font-size: 11px;
 
+        }
+
+        /* janelas baixas (ex.: com a faixa de luzes de Natal): compacta para não surgir rolagem */
+        @media (max-height: 660px) {
+            .container {
+                padding: 20px 24px 52px;
+            }
+
+            .logo {
+                width: 64px;
+                height: 64px;
+            }
+
+            .search-box {
+                margin-top: 20px;
+            }
+
+            .shortcuts {
+                margin-top: 14px;
+            }
         }
 
         .snow-ground {
@@ -868,7 +889,7 @@
                 geom: r => ({ x0: r.left + 4, w: Math.max(0, r.width - 8), top: r.top, curve: "pill", ry: r.height / 2 })
             },
             {
-                key: "sc", selector: ".shortcut:not(.shortcut-add) .shortcut-icon", multi: true, maxDepth: 8, fillSec: 300,
+                key: "sc", selector: ".shortcut:not(.shortcut-add) .shortcut-icon", multi: true, maxDepth: 5, fillSec: 300,
                 geom: r => ({ x0: r.left, w: r.width, top: r.top, curve: "round", ry: r.height / 2 })
             }
         ];
@@ -1172,6 +1193,12 @@
                 for (const c of [canvas, groundCanvas, shadeCanvas]) {
                     c.width = Math.round(width * pixelRatio);
                     c.height = Math.round(height * pixelRatio);
+                }
+                // tamanho CSS explícito: com barra de rolagem, "100%" é menor que innerWidth/innerHeight
+                // e o canvas ficava achatado, desalinhando a neve dos elementos
+                for (const c of [canvas, groundCanvas]) {
+                    c.style.width = `${width}px`;
+                    c.style.height = `${height}px`;
                 }
                 for (const g of [context, gctx, sctx]) g.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
                 buildGround();

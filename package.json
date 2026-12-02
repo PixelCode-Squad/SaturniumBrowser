@@ -1,6 +1,6 @@
 {
     "name": "saturniumbrowser",
-    "version": "1.4.2",
+    "version": "1.4.3",
     "description": "Navegador personalizado SaturniumBrowser",
     "main": "main.js",
     "scripts": {
